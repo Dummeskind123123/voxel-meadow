@@ -129,7 +129,7 @@ class Batch {
     d[o + 12] = r; d[o + 13] = g; d[o + 14] = b; d[o + 15] = alpha; d[o + 16] = lay; d[o + 17] = this.sky; d[o + 18] = this.blk; d[o + 19] = emi;
   }
 }
-const solidB = new Batch(6000), alphaB = new Batch(4000), handB = new Batch(900);
+const solidB = new Batch(16000), alphaB = new Batch(4000), handB = new Batch(900);
 
 // ---------- camera math ----------
 const cam = { x: CX, y: 40, z: CZ, yaw: 0, pitch: 0, roll: 0, fov: 75 };
