@@ -5,7 +5,7 @@ const HANDW = { s: { id: 115, dmg: 7 }, h: { id: 116, dmg: 10 }, u: { id: 117, d
 for (const k in HANDW) { Object.assign(HANDW[k], { melee: 1, fist: 1, k, pel: 1, len: 0 }); HANDID[HANDW[k].id] = HANDW[k]; }
 const wpnOf = id => HANDID[id] || (DEF[id] && DEF[id].wpn);
 const REACH = 3, AIMFAN = [[0, 0], [.12, 0], [-.12, 0], [0, -.14], [.25, 0], [-.25, 0], [0, .12]];
-function strike(o, d, k, side) { // the fist arrives: whom or what does it hit?
+function punchHit(o, d, k, side) { // the fist arrives: whom or what does it hit?
   const W = HANDW[k], A = FAU, R = [Math.cos(P.yaw), 0, -Math.sin(P.yaw)], U = v3.x(R, d); let r = null;
   for (const [a, b] of P.aim || !P.hit ? AIMFAN : AIMFAN.slice(0, 1)) { const q = v3.nrm(v3.add(v3.add(d, R, a), U, b)), c = shootRay(o, q, REACH, W); if (c.v) { r = c; break; } }
   if (!r) { if (!P.aim && P.hit && P.hit.t < 4.2) { A.hit[1] = 2.6; A.hh = side > 0 ? 'r' : 'l'; SND.punchWall(k, side); NET.punch(A.n, 2); } return; }
@@ -19,8 +19,8 @@ function punchTick(dt, s, o, d) { // once per step while no weapon is held; draw
     if (s) { if (A.use > .16) { A.use = 0; A.push = !fight; if (fight && !(P.hit && !P.aim)) { SND.swoosh('s', 1, .9); NET.punch(0, 0); } } }
     else if (Math.min(A.r, A.l) > .17) { A.n = A.last > .9 ? 0 : (A.n + 1) % COMBO.length; A.last = 0; const [h, k] = COMBO[A.n]; A[h + 'f'] = A[h + 'p']; A[h] = 0; A[h + 'k'] = k; A[h + 'q'] = fight; SND.swoosh(k, h === 'r' ? 1 : -1, mL && P.hit && !P.aim ? .4 : 1.2); NET.punch(A.n, 0); }
   } A.was = swing;
-  if (s) { if (was.u < .13 && A.use >= .13 && !A.push) strike(o, d, 's', 1); return; }
-  for (const h of ['r', 'l']) { const th = A[h + 'k'] === 's' ? .1 : .135; if (was[h] < th && A[h] >= th && A[h + 'q']) strike(o, d, A[h + 'k'], h === 'r' ? 1 : -1); }
+  if (s) { if (was.u < .13 && A.use >= .13 && !A.push) punchHit(o, d, 's', 1); return; }
+  for (const h of ['r', 'l']) { const th = A[h + 'k'] === 's' ? .1 : .135; if (was[h] < th && A[h] >= th && A[h + 'q']) punchHit(o, d, A[h + 'k'], h === 'r' ? 1 : -1); }
 }
 // ---------- what a punch does ----------
 const OUCH = { head: ['Mmph—!', 'My nose—!', 'Ghk—!', 'Ow— stop!', 'My teeth...'], torso: ['Oof—!', 'Hhk—!', 'Can\'t... breathe...', 'Ugh—!'], arm: ['Ow!', 'Stop it!', 'Nngh!'] };
