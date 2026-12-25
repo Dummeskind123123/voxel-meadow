@@ -36,7 +36,7 @@ const EX = {
 };
 Villager.prototype.drawHead = function (b, H_, F, d, a, sw, dead) {
   const f = dead ? EX.dead : this.fx || EX.neutral, [eo, br, bh, mo, mw, mc, te] = f, R = this.R || {}, pale = clamp(this.pale || 0, 0, .6), red = clamp(R.tear || 0, 0, 1), sc = mixc(this.skin, 0xb4ada0, pale), g = voxOf(this, 'head', 0), dk = mixc(sc, 0x6a2a22, .35), lip = mixc(this.fem ? 0xa83a44 : 0x8a4238, 0x7d7478, pale * 1.2), X = TX.plain;
-  if (g) { drawVox(b, H_, g, tissue(this, 'head', sc)); b = onVox(b, H_, g); } else b.box(H_, 0, .23, 0, .42, .44, .4, sc, TX.skin); if (this.kid) { b.box(H_, 0, .19, -.222, .062, .065, .06, mixc(sc, 0xc05a48, .3), TX.skin); for (const k of [-1, 1]) b.box(H_, k * .145, .165, -.2005, .075, .045, .006, mixc(sc, 0xe0685a, .4), TX.skin); } else b.box(H_, 0, .17, -.245, .09, .16, .11, mixc(sc, 0xb05040, .25 + red * .25), TX.skin); if (this.old) oldFace(this, b, H_, dk);
+  if (g) { drawVox(b, H_, g, tissue(this, 'head', sc)); b = onVox(b, H_, g); } else b.box(H_, 0, .23, 0, .42, .44, .4, sc, TX.skin); b.box(H_, 0, .17, -.245, .09, .16, .11, mixc(sc, 0xb05040, .25 + red * .25), TX.skin); if (this.old) oldFace(this, b, H_, dk);
   const gx = clamp(R.gx || 0, -1, 1) * .024, gy = clamp(R.gy || 0, -1, 1) * .016, blink = !dead && !this.dead && (a % 3.7) < .1, op = blink ? 0 : eo, ey = .27;
   for (const k of [-1, 1]) {
     const hh = .078 * op, cy = ey - (1 - Math.min(1, op)) * .014; if (red > .1) { b.box(H_, k * .1, ey, -.2005, .15, .12, .006, mixc(sc, 0xc04038, red * .35), TX.skin); b.box(H_, k * .15, .15, -.2005, .08, .06, .006, mixc(sc, 0xc85048, red * .35), TX.skin); }
@@ -84,7 +84,7 @@ Villager.prototype.draw = function () {
   }
   if (this.noHead) { stump(b, M4.rx(M4.t(mu, 0, 1.36, 0), Math.PI), 0, 0, 0, .18); solidB.tint = null; return; }
   let hy = this.hy, hp = this.hp; if (T.gaze && !this.dead) { let g = T.gaze; if (g === 'wound') { const w = hw || (this.wounds && this.wounds.at(-1)); g = w ? woundPt(this, w) : xf(mu, [0, .8, -.4]); } else if (g.l) g = xf(mu, g.l); const q = invP(mu, g); q[1] -= 1.6; const Y = Math.atan2(-q[0], -q[2]), Pi = Math.atan2(q[1], Math.hypot(q[0], q[2])); hy = clamp(Y, -1.15, 1.15); hp = clamp(Pi, -.42, .7); R.gx = lerp(R.gx, clamp((R.hy - Y) * 1.6, -1, 1), .3); R.gy = lerp(R.gy, clamp((Pi - R.hp) * 1.6, -1, 1), .3); } else { R.gx = lerp(R.gx, this.dead ? .3 : Math.sin(a * .7) * .25 - this.hy * .5, .1); R.gy = lerp(R.gy, this.dead ? .5 : 0, .1); }
-  R.hy = lerp(R.hy, hy, 1 - Math.exp(-7 * dt)); R.hp = lerp(R.hp, hp, 1 - Math.exp(-7 * dt)); const hs = this.kid ? 1.32 : 1, HM = M4.s(M4.rz(M4.rx(M4.ry(M4.t(mu, 0, 1.35, 0), R.hy), R.hp + (this.talk > 0 ? Math.sin(a * 14) * .04 : 0) - sob * .12), R.hr + d * Math.sin(a * 8 + 1) * .2), hs, hs, hs); rig.push({ p: 'head', s: 0, m: HM, b: [-.21, .01, -.2, .21, .52, .24] }); this.drawHead(b, HM, 0, d, a, sw, false); solidB.tint = null;
+  R.hy = lerp(R.hy, hy, 1 - Math.exp(-7 * dt)); R.hp = lerp(R.hp, hp, 1 - Math.exp(-7 * dt)); const HM = M4.rz(M4.rx(M4.ry(M4.t(mu, 0, 1.35, 0), R.hy), R.hp + (this.talk > 0 ? Math.sin(a * 14) * .04 : 0) - sob * .12), R.hr + d * Math.sin(a * 8 + 1) * .2); rig.push({ p: 'head', s: 0, m: HM, b: [-.21, .01, -.2, .21, .52, .24] }); this.drawHead(b, HM, 0, d, a, sw, false); solidB.tint = null;
 };
 
 // ---------- what hurt people do ----------

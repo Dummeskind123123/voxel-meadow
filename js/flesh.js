@@ -9,7 +9,7 @@ const ANI = { // hit boxes in model space, head pivot, colour
   sheep: { torso: [-.43, .48, -.55, .43, 1.2, .6], head: [-.22, .8, -1, .22, 1.36, -.56], legs: [-.32, 0, -.46, .32, .48, .48], o: [0, 1.06, -.6], life: 85, col: 0xe8e2d4, lift: .42 }
 };
 function root(v, sq = 1) {
-  const f = v.fall || 0; if (!isV(v) && !v.kid) return M4.rz(M4.ry(M4.t(M4.id(), v.x, v.y + ANI[v.type].lift * f, v.z), v.yaw), f * Math.PI / 2);
+  const f = v.fall || 0; if (!isV(v)) return M4.rz(M4.ry(M4.t(M4.id(), v.x, v.y + ANI[v.type].lift * f, v.z), v.yaw), f * Math.PI / 2);
   const t = v.tall, m = M4.s(M4.ry(M4.t(M4.id(), v.x, v.y - v.sitK * (.5 - (v.seat || 0)) - (v.kn || 0) * .35 * t * (1 - f) + (v.fdir === 2 ? .25 : .15) * f, v.z), v.yaw), t * (2 - sq), t * sq, t * (2 - sq)); return f && v.fdir === 2 ? M4.rz(m, f * Math.PI / 2) : f ? M4.rx(m, f * (v.fdir || 1) * Math.PI / 2) : m;
 }
 const fleshPt = (v, p) => { const m = root(v); return [0, 4, 8].map(i => m[i] * p[0] + m[i + 1] * p[1] + m[i + 2] * p[2] + m[i + 3]); };
@@ -22,7 +22,7 @@ function gibFlesh(v, d) { if (v.gone) return; const hd = !v.noHead && isV(v), L 
 function popHead(v, d) { if (ultra(v)) { shootHead(v, d); bleed(...headPt(v), d, 34, 6, v); SND.gore(v); goreScreen(v); return; } if (SET.gore === 2 && !NET.guest) for (const k of ['brain', 'skull', 'skull', 'eye']) { const q = headPt(v), e = new Gib(v, k, 0, d, 3.5); [e.x, e.y, e.z] = q; addGib(e); } const [x, y, z] = headPt(v); v.noHead = 1; bleed(x, y, z, d, 46, 7, v); meat(x, y, z, 30, [v.skin, mixc(v.hair || v.skin, 0x8c0a0a, .6), 0x8c0a0a, 0xb01a1a, 0xe0949c, 0xf0e6d2], 4.5, d); for (let i = 0; i < 2; i++) meat(x, y, z, 1, [0xffffff], 5, d); puff(x, y, z, 10, 0x9c0a0a, 1.4, .34); SND.gore(v); goreScreen(v); }
 function goreScreen(v) { if (!SET.gore) return; const l = Math.hypot(v.x - P.x, v.y - P.y, v.z - P.z); if (l < 4) goreL = Math.max(goreL, 1.1 - l * .2); }
 function countKill(v) {
-  if (NET.credit(v)) kills++; v.dead = 1; v.deadT = 0; v.fall = v.fall || 0; v.fell = v.fall > .5; v.model = 0; v.bubT = 0; v.st = 'dead'; v.h = .4; v.cry = 0; if (!isV(v)) return; alarm(v.x, v.z, 60);
+  if (NET.credit(v)) kills++; v.dead = 1; v.deadT = 0; v.fall = v.fall || 0; v.fell = v.fall > .5; v.model = 0; v.bubT = 0; v.st = 'dead'; v.h = .4; v.cry = 0; if (!isV(v)) return;
   for (const e of ents) if (e.type === 'villager' && !e.dead && e !== v && e.st !== 'hurt') { const love = e.ix === (v.ix ^ 1), l = Math.hypot(e.x - v.x, e.z - v.z); if (love ? l < 70 : l < 24 && Math.random() < .4) { e.grief = { v, d: love ? 1.2 : rnd(9, 4), love }; if (love) { mutter(e, [`${v.name.toUpperCase()}!!`, 'NO!!']); SND.wail(e); } } }
 }
 function hurtFlesh(v, cnt, d, w, t, wp) { // cnt: pellets per body part
@@ -38,7 +38,7 @@ function hurtFlesh(v, cnt, d, w, t, wp) { // cnt: pellets per body part
 }
 function sever(v, p, d) { v.lost = v.lost || {}; if (v.lost[p]) return; v.lost[p] = 1; v.wv = (v.wv || 0) + 1; v.wounds = (v.wounds || []).filter(w => w.p !== p); const r_ = v.rig && v.rig.find(k => k.p === p), q = r_ ? [r_.m[3], r_.m[7], r_.m[11]] : fleshPt(v, orgOf(v, p)); ents.push(new Gib(v, p.slice(0, 3), p[0] === 'a' ? 1.1 : .5, d, 3)); bleed(...q, d, 26, 5, v); meat(...q, 6, [0x7a0a0a, 0xa01818, 0xe8dcc4], 3, d); SND.gore(v); v.bleedR = (v.bleedR || 0) + 1.6; }
 function applyHits(list, d, w) { const by = new Map(); for (const r of list) addWound(r.v, r, w); cutHits(list, d, w); for (const r of list) { const c = by.get(r.v) || { cnt: {}, t: r.t, wp: r.wp }; c.cnt[r.part] = (c.cnt[r.part] || 0) + 1; by.set(r.v, c); } for (const [v, c] of by) hurtFlesh(v, c.cnt, d, w, c.t, c.wp); }
-function scare(x, z, r) { alarm(x, z, r); for (const e of ents) { if (!e.flesh || e.dead || e.type === 'player' || Math.hypot(e.x - x, e.z - z) > r) continue; if (!isV(e)) { if (e.st !== 'panic') { e.st = 'panic'; e.stT = rnd(9, 5); } continue; } if (e.st === 'hurt' || e.st === 'beg' || (e.st === 'mourn' && e.grief && e.grief.love)) continue; if (e.st !== 'flee') { if (Math.random() < .5) e.say(pick(['RUN!', 'They have a gun!', 'AAAAAH!', 'Not again!', 'Call the guards!', 'I have a family!']), 2); if (Math.random() < .4) SND.scream(e); } e.go('flee', rnd(14, 8)); } }
+function scare(x, z, r) { for (const e of ents) { if (!e.flesh || e.dead || e.type === 'player' || Math.hypot(e.x - x, e.z - z) > r) continue; if (!isV(e)) { if (e.st !== 'panic') { e.st = 'panic'; e.stT = rnd(9, 5); } continue; } if (e.st === 'hurt' || e.st === 'beg' || (e.st === 'mourn' && e.grief && e.grief.love)) continue; if (e.st !== 'flee') { if (Math.random() < .5) e.say(pick(['RUN!', 'They have a gun!', 'AAAAAH!', 'Not again!', 'Call the guards!', 'I have a family!']), 2); if (Math.random() < .4) SND.scream(e); } e.go('flee', rnd(14, 8)); } }
 // ---------- animals ----------
 function panicA(v, dt) {
   v.age += dt; v.stT -= dt; v.graze *= .9; v.happy = 0; let down = 0; if (v.life !== undefined && v.bleedR > 0) { v.bleedR *= Math.exp(-.025 * dt); down = v.life < ANI[v.type].life * .3; if (down) v.bleedR = Math.max(v.bleedR, 1); v.life -= v.bleedR * dt; if (Math.random() < dt * (2 + v.bleedR * 5) && v.wounds) { bleed(...woundPt(v, pick(v.wounds)), [0, 0, 0], 1, 0, v); } if (v.life <= 0) { countKill(v); return; } }
