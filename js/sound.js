@@ -50,7 +50,7 @@ const voice = p => 1 + (((p.var ?? Math.abs(p.x * 7.3 + p.z * 3.1)) * 7.7) % 1 -
   use('groan', p => smp('groan' + mf(p), .55, p, { rate: voice(p), gap: .25 })); use('sob', p => smp('sob' + mf(p), .45, p, { rate: voice(p) * 1.06, gap: .3 })); use('gasp', p => smp('gasp' + mf(p), .5, p, { rate: voice(p), gap: .3 }));
   use('hurt', () => smp('hurt', .6, null, { gap: .25 }));
   use('cow', p => smp('cow', .95, p, { r: 38, rate: voice(p), gap: .6 })); use('pig', p => smp('pig', .6, p, { rate: voice(p), gap: .3 })); use('sheep', p => smp('sheep', .65, p, { r: 32, rate: voice(p), gap: .4 }));
-  use('step', (k, id) => smp('step_' + matOf(k, id), keys.ShiftLeft || keys.ShiftRight ? .42 : .3)); use('land', (k, id) => smp('step_' + matOf(k, id), .7, null, { rate: .82 }));
+  use('step', (k, id) => smp('step_' + matOf(k, id), P.duck ? .09 : keys.ShiftLeft || keys.ShiftRight ? .42 : .3)); use('land', (k, id) => smp('step_' + matOf(k, id), .7, null, { rate: .82 }));
   use('dig', (k, p, v = 1, id) => smp((v < 1 ? 'tap_' : 'dig_') + (k === 'glass' ? 'glass' : k === 'wood' ? 'wood' : k === 'soft' ? 'soft' : 'stone'), .7 * (v < 1 ? .7 : 1), p));
   use('door', (p, open) => smp(open ? 'doorOpen' : 'doorClose', .6, p)); use('pop', p => smp('pop', .35, p, { gap: .05 })); use('click', () => smp('click', .3)); use('munch', () => smp('munch', .6)); use('burp', p => smp('burp', .5, p));
   use('splash', p => smp('splash', .6, p, { gap: .08 })); use('trickle', p => smp('trickle', .25, p, { gap: .15 }));
@@ -61,7 +61,7 @@ const voice = p => 1 + (((p.var ?? Math.abs(p.x * 7.3 + p.z * 3.1)) * 7.7) % 1 -
 const LOOPS = {}, oldRain = rainSnd;
 rainSnd = function (dt) {
   if (!AC || !SMP.rain || !SMP.wind) return oldRain(dt); if (rainN_) { rainN_.g.gain.value = rainN_.g2.gain.value = 0; }
-  const roof = lightAt(cam.x, cam.y, cam.z)[0] ** 2, on = state === 'play' || state === 'inv' ? 1 : .3;
+  const roof = lightAt(cam.x, cam.y, cam.z)[0] ** 2, on = playing() ? 1 : .3;
   for (const [n, v, f] of [['rain', wx.rain * (.12 + .5 * roof) * on, 900 + 15000 * roof], ['wind', (.05 + Math.max(0, wx.wind - .2) * .7) * (.3 + .7 * roof) * on, 500 + 5000 * roof]]) {
     let l = LOOPS[n]; if (!l) { const s = AC.createBufferSource(), g = AC.createGain(), q = AC.createBiquadFilter(); s.buffer = SMP[n].bufs[0]; s.loop = true; q.type = 'lowpass'; g.gain.value = 0; s.connect(q).connect(g).connect(master); s.start(); l = LOOPS[n] = { g, q }; }
     l.g.gain.setTargetAtTime(v * SMP[n].gain, AC.currentTime, .4); l.q.frequency.setTargetAtTime(f, AC.currentTime, .3);
