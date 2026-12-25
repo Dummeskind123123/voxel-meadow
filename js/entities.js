@@ -67,8 +67,8 @@ const CHAT = [['Did you see the pig?', 'Which one?', 'The round one.', 'They are
 const MN = ['Bram', 'Otto', 'Hugo', 'Fitz', 'Emil', 'Gus'], FN_ = ['Lotte', 'Mina', 'Greta', 'Ida', 'Wilma', 'Rosa'];
 class Villager extends Ent {
   constructor(x, y, z, i) {
-    super('villager', x, y, z); this.model = 1; this.hw = .28; this.h = 1.8; this.ix = i; this.fem = i % 2 === 1; this.name = (this.fem ? FN_ : MN)[(i >> 1) % 6]; this.pk = Object.keys(PERS)[i % 5]; this.per = PERS[this.pk];
-    this.skin = [0xf0c8a0, 0xd9a066, 0x8d5a3b, 0xffdbb5, 0xb97a4e, 0x6b4430][(i * 5 + 1) % 6]; this.hair = [0x3a2417, 0x9c5a2a, 0xe0b050, 0x1c1a1e, 0xb8b4b0, 0xa8331f][(i * 7 + 2) % 6]; this.top = [0x3f6fb0, 0xb8443c, 0x4d8f54, 0xd9a13b, 0x7d4f9e, 0x2f8f8f, 0xcf6f9a][(i * 3) % 7]; this.bot = [0x3b3f55, 0x5a4632, 0x6e2f3a, 0x2f4a3a][(i * 3 + 1) % 4]; this.acc = i % 4; this.tall = rnd(1.05, .93); this.sq = 0; this.sitK = 0; this.face = 0; this.talk = 0; this.cool = rnd(50, 5); this.jig = 0;
+    super('villager', x, y, z); this.model = 1; this.hw = .28; this.h = 1.8; this.ix = i; this.fem = i % 2 === 1; this.name = nameIx(i); this.pk = Object.keys(PERS)[i % 5]; this.per = PERS[this.pk];
+    this.skin = [0xf0c8a0, 0xd9a066, 0x8d5a3b, 0xffdbb5, 0xb97a4e, 0x6b4430][(i * 5 + 1) % 6]; this.hair = [0x3a2417, 0x9c5a2a, 0xe0b050, 0x1c1a1e, 0xb8b4b0, 0xa8331f][(i * 7 + 2) % 6]; this.top = [0x3f6fb0, 0xb8443c, 0x4d8f54, 0xd9a13b, 0x7d4f9e, 0x2f8f8f, 0xcf6f9a][(i * 3) % 7]; this.bot = [0x3b3f55, 0x5a4632, 0x6e2f3a, 0x2f4a3a][(i * 3 + 1) % 4]; this.acc = i % 4; this.tall = rnd(1.05, .93); this.sq = 0; this.sitK = 0; this.face = 0; this.talk = 0; this.cool = rnd(50, 5); this.jig = 0; if (i >= 12) makeOld(this);
   }
   say(s, t = 2.8) { this.bub = s; this.bubT = t; this.talk = Math.min(t, 1.4); SND.hum(this, this.fem ? 330 : 190); }
   go(st, t) { this.st = st; this.stT = t; this.t0 = 0; }
@@ -82,8 +82,8 @@ class Villager extends Ent {
   update(dt) {
     if (this.dead) return deadUpdate(this, dt); if (this.st === 'hurt' || this.st === 'mourn' || this.st === 'beg') return woe(this, dt); if (griefTick(this, dt)) return;
     this.age += dt; this.stT -= dt; this.t0 = (this.t0 || 0) + dt; this.cool -= dt; this.talk -= dt; if (this.bubT > 0) this.bubT -= dt; let look = null, sit = 0, face = 0; const dP = Math.hypot(P.x - this.x, P.z - this.z), S_ = this.st;
-    if (S_ === 'walk') { this.steer(this.tx, this.tz, this.per.sp, dt); this.doors(); if (this.hitH) this.stT -= dt * 3; if (this.stT < 0 || Math.hypot(this.tx - this.x, this.tz - this.z) < .5) this.next(); }
-    else if (S_ === 'flee') { if (P.aim === this && P.wid && dP < 7 && Math.random() < dt * 2.5) this.go('beg', rnd(6, 3)); const w = Math.sin(this.age * 2 + this.tall * 40) * .7, q = yawTo(P, this.x, this.z) + w; this.steer(this.x - Math.sin(q) * 5, this.z - Math.cos(q) * 5, 4.6, dt); this.doors(); if (Math.random() < dt * .25) { mutter(this, ['AAAH!', 'HELP!', 'Hah... hah...', 'Run, run, run...']); SND.scream(this); } if (this.stT < 0) this.next(); }
+    if (S_ === 'walk') { this.steer(this.tx, this.tz, this.wsp || this.per.sp, dt); this.doors(); if (this.hitH) this.stT -= dt * 3; if (this.stT < 0 || Math.hypot(this.tx - this.x, this.tz - this.z) < .5) this.next(); }
+    else if (S_ === 'flee') { if (P.aim === this && P.wid && dP < 7 && Math.random() < dt * 2.5) this.go('beg', rnd(6, 3)); const w = Math.sin(this.age * 2 + this.tall * 40) * .7, q = yawTo(P, this.x, this.z) + w; this.steer(this.x - Math.sin(q) * 5, this.z - Math.cos(q) * 5, this.old ? 2.5 : 4.6, dt); this.doors(); if (Math.random() < dt * .25) { mutter(this, ['AAAH!', 'HELP!', 'Hah... hah...', 'Run, run, run...']); SND.scream(this); } if (this.stT < 0) this.next(); }
     else if (S_ === 'meet') { const o = this.mate; look = o; this.steer(o.x, o.z, this.per.sp, dt); this.doors(); if (o.mate !== this || (o.st !== 'wait')) this.next(); else if (Math.hypot(o.x - this.x, o.z - this.z) < 1.5) { this.conv = pick(CHAT); this.line = 0; this.go('chat', 99); o.go('chat', 99); o.conv = null; this.lt = 0; } else if (this.stT < 0) { o.go('look', 1); this.next(); } }
     else if (S_ === 'wait') { this.halt(); look = this.mate; if (this.stT < 0) this.next(); }
     else if (S_ === 'chat') { this.halt(); const o = this.mate; look = o; this.yaw += clamp(angDiff(this.yaw, yawTo(this, o.x, o.z)), -3 * dt, 3 * dt); if (o.mate !== this || (o.st !== 'chat')) this.next(); else if (this.conv) { this.lt -= dt; if (this.lt < 0) { if (this.line >= this.conv.length) { this.jig = o.jig = 1; this.go('look', 1.5); o.go('look', 2); } else { (this.line % 2 ? o : this).say(this.conv[this.line++], 2.2); this.lt = 2.3; } } } }
@@ -113,6 +113,6 @@ function drawItem(b, m, id, s) {
 }
 function dropItem(id, n, x, y, z, v, delay = .4) { if (!id) return; const e = new Item(id, n, x, y, z); [e.vx, e.vy, e.vz] = v || [rnd(1, -1), 2.5, rnd(1, -1)]; e.delay = delay; ents.push(e); return e; }
 function populate() {
-  ents.length = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, r = 8 + (i % 3) * 2; ents.push(new Villager(CX + Math.cos(a) * r, GROUND + 1.1, CZ + Math.sin(a) * r, i)); }
+  ents.length = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, r = 8 + (i % 3) * 2; ents.push(new Villager(CX + Math.cos(a) * r, GROUND + 1.1, CZ + Math.sin(a) * r, i)); } folkIn();
   const T = ['cow', 'pig', 'sheep']; for (let i = 0, n = 0; i < 3000 && n < 54; i++) { const near = n < 12, a = rnd(6.28), r = near ? rnd(46, 28) : rnd(125, 40), x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, y = surfaceY(x, z); if (y < SEA + 1 || getB(x | 0, y - 1, z | 0) !== B.GRASS || SOLID[getB(x | 0, y, z | 0)]) continue; const t = T[(n / (near ? 1 : 3) | 0) % 3]; for (let k = 0; k < (near ? 1 : 3); k++, n++) ents.push(new Animal(t, x + rnd(2, -2) * +!near, y + 1.5, z + rnd(2, -2) * +!near)); }
 }
