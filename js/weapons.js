@@ -146,8 +146,8 @@ function drawGun(base, w, dt, id) {
 // ---------- bare hands: fists, open hand, carried things ----------
 const KNUCK = 0xb57758, CREASE = 0x7a4c36, NAIL = 0xd9a98a;
 function handFist(base, G, k, el) { // back of the hand is +y, knuckles point to -z, thumb on the -k side
-  const m = mul34(base, G); HB(m, 0, .001, .012, .084, .05, .09); HB(M4.rx(M4.t(m, 0, .0245, .012), .06), 0, 0, 0, .074, .012, .078, SKIN2); HB(m, k * .041, -.002, .014, .012, .04, .07, SKIN2); HB(m, 0, -.012, -.036, .083, .046, .026, CREASE);
-  for (let i = 0; i < 4; i++) { const x = k * (-.0325 + i * .0217), u = [.001, .005, .003, -.003][i], w = i === 3 ? .0185 : .0203, a = i % 2 ? SKIN : SKIN2; HB(M4.rx(M4.t(m, x, .0165 + u, -.033), -.5), 0, 0, 0, w, .025, .031, KNUCK); HB(m, x, -.007 + u, -.05, w, .042, .02, a); HB(M4.rx(M4.t(m, x, -.0285 + u * .5, -.05), .6), 0, 0, 0, w, .016, .018, KNUCK); HB(m, x, -.036, -.03, w * .97, .02, .038, a); HB(m, x, -.031, -.006, w * .95, .023, .016, SKIN2); }
+  const m = mul34(base, G), bl = Math.min(.9, (FAU.bl || 0) * 1.1), KN = bl > .04 ? mixc(KNUCK, 0x6e0505, bl) : KNUCK; HB(m, 0, .001, .012, .084, .05, .09); HB(M4.rx(M4.t(m, 0, .0245, .012), .06), 0, 0, 0, .074, .012, .078, SKIN2); HB(m, k * .041, -.002, .014, .012, .04, .07, SKIN2); HB(m, 0, -.012, -.036, .083, .046, .026, CREASE);
+  for (let i = 0; i < 4; i++) { const x = k * (-.0325 + i * .0217), u = [.001, .005, .003, -.003][i], w = i === 3 ? .0185 : .0203, a = mixc(i % 2 ? SKIN : SKIN2, 0x7a0606, bl * [.75, .9, .6, .35][i]); HB(M4.rx(M4.t(m, x, .0165 + u, -.033), -.5), 0, 0, 0, w, .025, .031, KN); HB(m, x, -.007 + u, -.05, w, .042, .02, a); HB(M4.rx(M4.t(m, x, -.0285 + u * .5, -.05), .6), 0, 0, 0, w, .016, .018, KN); HB(m, x, -.036, -.03, w * .97, .02, .038, a); HB(m, x, -.031, -.006, w * .95, .023, .016, SKIN2); }
   HB(M4.ry(M4.t(m, -k * .04, -.004, .016), k * .3), 0, 0, 0, .028, .038, .072); HB(M4.ry(M4.rx(M4.t(m, -k * .0475, -.016, -.022), .5), -k * .12), 0, 0, 0, .0235, .027, .042, SKIN2); HB(m, -k * .0455, -.029, -.041, .023, .012, .012, KNUCK); HB(M4.ry(M4.t(m, -k * .0255, -.0505, -.036), k * .25), 0, 0, 0, .05, .0175, .023); HB(M4.ry(M4.t(m, -k * .007, -.0596, -.0385), k * .25), 0, 0, 0, .013, .002, .015, NAIL);
   forearm(base, G, [k * .002, -.002, .052], el);
 }
@@ -164,8 +164,7 @@ function punchPose(t, k, from) {
   const q = clamp((t - .045) / .055, 0, 1); return t < .045 ? key(t, [[0, f], [.045, F.sw]]) : t < .1 ? F.sw.map((v, j) => lerp(v, F.sh[j], q * q)) : key(t, [[.14, F.sh], [.38, i]]);
 }
 function drawFists(dt, s, e) { // s = item in the hand or null, e = 0..1 hand at the mouth while eating
-  const A = FAU; dt = Math.min(dt, .05); ANM.id = 0; const id = s ? s.id : 0; if (A.id !== id) { A.id = id; A.eq = 0; A.r = A.l = A.use = 9; } A.eq = Math.min(1, A.eq + dt * 3.4); const was = [A.r, A.l]; A.r += dt; A.l += dt; A.use += dt; A.last += dt;
-  if (swing > A.was + .01) { if (s) { if (A.use > .16) { A.use = 0; A.push = !mL; } } else if (Math.min(A.r, A.l) > .17) { A.n = A.last > .9 ? 0 : (A.n + 1) % COMBO.length; A.last = 0; const [h, k] = COMBO[A.n]; A[h + 'f'] = A[h + 'p']; A[h] = 0; A[h + 'k'] = k; SND.swoosh(k, h === 'r' ? 1 : -1, mL && P.hit && !P.aim ? .4 : 1.2); } } A.was = swing;
+  const A = FAU; dt = Math.min(dt, .05); ANM.id = 0; const id = s ? s.id : 0; A.eq = Math.min(1, A.eq + dt * 3.4); // the punches themselves run in punchTick (fists.js)
   // look lag, landing, running and breathing, like the guns
   const q = 1 - Math.exp(-11 * dt); A.lx = clamp(lerp(A.lx + clamp(angDiff(A.yaw, P.yaw), -.3, .3) * .55, 0, q), -.14, .14); A.ly = clamp(lerp(A.ly + clamp(P.pitch - A.pitch, -.3, .3) * .55, 0, q), -.14, .14); A.yaw = P.yaw; A.pitch = P.pitch; if (P.onGround && !A.gnd) A.y[1] -= clamp(-A.vy * .1, 0, 1.4); A.gnd = P.onGround; A.vy = P.vy || 0; spr(A.y, 150, 15, dt); spr(A.hit, 420, 22, dt);
   A.run = lerp(A.run, P.sprint && P.mv > .5 && A.last > .5 ? 1 : 0, 1 - Math.exp(-9 * dt)); const bob = P.bob || 0, mv = SET.bob ? P.mv || 0 : 0, up = (1 - (1 - A.eq) ** 3 - 1) * .4 + A.y[0] * .5 - clamp((P.onGround || P.fly ? 0 : P.vy) * .006, -.05, .05), B_ = camMat();
@@ -178,7 +177,7 @@ function drawFists(dt, s, e) { // s = item in the hand or null, e = 0..1 hand at
   }
   const free = 1 - Math.max(blastK, petK);
   for (const h of ['r', 'l']) {
-    const k = h === 'r' ? 1 : -1, t = A[h], o = h === 'r' ? A.l : A.r, th = A[h + 'k'] === 's' ? .1 : .135, p = [...punchPose(t, A[h + 'k'], A[h + 'f'])]; A[h + 'p'] = [...p]; if (was[k > 0 ? 0 : 1] < th && t >= th) { const b = P.aim && Math.hypot(P.aim.x - P.x, P.aim.z - P.z) - P.aim.hw < 3.2; if (b || (!P.aim && P.hit && P.hit.t < 4.2)) { A.hit[1] = b ? 3.4 : 2.6; A.hh = h; SND[b ? 'punch' : 'punchWall'](A[h + 'k'], k); } } if (o < .3) { const c = Math.sin(clamp(o / .3, 0, 1) * Math.PI); p[2] += c * .06; p[0] += c * .025; } // the other fist pulls back
+    const k = h === 'r' ? 1 : -1, t = A[h], o = h === 'r' ? A.l : A.r, p = [...punchPose(t, A[h + 'k'], A[h + 'f'])]; A[h + 'p'] = [...p]; if (o < .3) { const c = Math.sin(clamp(o / .3, 0, 1) * Math.PI); p[2] += c * .06; p[0] += c * .025; } // the other fist pulls back
     const g = k > 0 ? p : mirror(p); if (k < 0) { if (free < .05) continue; g[1] -= .02 + (1 - free) * .4; } life(g, k); if (A.hh === h) g[2] += A.hit[0]; handFist(B_, pose6(M4.id(), g), k, g.slice(6));
     if (t > .05 && t < .16) { const a = 1 - Math.abs(t - .1) / .06, m = mul34(B_, pose6(M4.id(), g)); if (a > 0) for (let i = 0; i < 3; i++) handB.box(m, (i - 1) * .034, [.018, .034, .006][i], .13 + i * .03, .003, .003, .2, 0xffffff, TX.plain, .4, .16 * a); }
   }

@@ -45,8 +45,8 @@ const voice = p => 1 + (((p.var ?? Math.abs(p.x * 7.3 + p.z * 3.1)) * 7.7) % 1 -
   });
   use('reload', () => smp('bolt', .6)); use('pump', () => smp('pump', .6)); use('magOut', () => smp('magOut', .55)); use('magIn', () => smp('magIn', .7)); use('shellIn', () => smp('shell', .6));
   // bare fists: k = kind of punch (s straight, h hook, u uppercut), side = -1 left .. 1 right; hooks and uppercuts sound heavier
-  const heavy = { s: 1, h: .92, u: .86 }; use('swoosh', (k, side, v) => smp('punchAir', v, null, { rate: heavy[k], pan: side * .3 }));
-  use('punch', (k, side) => smp('punch', k === 's' ? 1 : 1.15, null, { rate: heavy[k], pan: side * .15 })); use('punchWall', (k, side) => smp('punchWall', .85, null, { rate: heavy[k], pan: side * .15 }));
+  const heavy = { s: 1, h: .92, u: .86 }; use('swoosh', (k, side, v, p = null) => smp('punchAir', v, p, { r: 14, rate: heavy[k], pan: side * .3 }));
+  use('punch', (k, side, p = null) => smp('punch', k === 's' ? 1 : 1.15, p, { rate: heavy[k], pan: side * .15 })); use('punchWall', (k, side, p = null) => smp('punchWall', .85, p, { rate: heavy[k], pan: side * .15 }));
   use('slash', () => smp('slash', .6)); use('boom', p => smp('boom', 1.5, p, { r: 150 }));
   use('squish', p => smp('flesh', .75, p, { gap: .04 })); use('gore', p => smp('gore', 1, p, { r: 34, gap: .05 })); use('splat', p => smp('splat', .35, p, { gap: .07 }));
   use('scream', p => smp('scream' + mf(p), .9, p, { r: 48, rate: voice(p), gap: .12 })); use('wail', p => smp('wail' + mf(p), .75, p, { r: 38, rate: voice(p), gap: .5 }));
