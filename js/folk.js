@@ -38,7 +38,7 @@ const poseOf = v => { const f = v.po && !v.dead && POSE[v.po]; if (!f) return nu
 const seatTick = v => { v.seat = lerp(v.seat || 0, v.po === 'seat' || v.po === 'tale' || v.po === 'sleep' ? .26 : 0, .12); };
 function poTick(v) {
   const s = v.st, r = now - (v.hr ?? -9) < .2, l = now - (v.hl ?? -9) < .2; v.wsp = (r || l) && !v.old ? 1.15 : 0;
-  v.po = v.dead || s === 'hurt' || s === 'mourn' || s === 'beg' || s === 'flee' || s === 'dance' || s === 'sit' ? '' : s === 'seat' ? (v.tl ? 'tale' : 'seat') : s === 'rest' ? 'sleep' : s === 'feed' ? 'feed' : r && l ? 'h2' : r ? 'h1' : l ? 'h-1' : v.old ? (s === 'with' && v.near ? 'arm' : v.cane ? 'cane' : 'stoop') : ''; seatTick(v);
+  v.po = v.dead || s === 'hurt' || s === 'mourn' || s === 'beg' || s === 'flee' || s === 'dance' || s === 'sit' ? '' : s === 'fight' ? 'guard' : s === 'watch' ? v.wp || '' : s === 'seat' ? (v.tl ? 'tale' : 'seat') : s === 'rest' ? 'sleep' : s === 'feed' ? 'feed' : r && l ? 'h2' : r ? 'h1' : l ? 'h-1' : v.old ? (s === 'with' && v.near ? 'arm' : v.cane ? 'cane' : 'stoop') : ''; seatTick(v);
 }
 function oldFace(v, b, H_, dk) { // wrinkles, glasses, moustache
   const X = TX.skin; for (const k of [-1, 1]) { b.box(H_, k * .1, .208, -.2035, .1, .007, .006, dk, X); b.box(H_, k * .115, .192, -.2035, .07, .006, .006, dk, X); b.box(H_, k * .135, .11, -.2035, .008, .08, .006, dk, X); if (v.glass) { for (const [x, y, w, h] of [[0, .062, .15, .014], [0, -.062, .15, .014], [-.07, 0, .014, .12], [.07, 0, .014, .12]]) b.box(H_, k * .1 + x, .27 + y, -.228, w, h, .014, 0x4a3a20, TX.plain); b.box(H_, k * .213, .285, -.11, .012, .014, .23, 0x4a3a20, TX.plain); } }
@@ -61,7 +61,7 @@ function follow(v, g, lat, back, dt, max) { // walk next to someone, true when c
 function walkHome(v, h, sp, dt) { // to the door first, then inside
   const c = [h.x + .5, h.z + .5], l = Math.hypot(c[0] - v.x, c[1] - v.z); if (l < 1) return true; if (l < 5.2 && (Math.abs(v.x - h.dx) < .7 || Math.abs(v.z - h.dz) < .7 || l < 3)) v.inD = 1; else if (l > 7) v.inD = 0; if (!v.inD && Math.hypot(h.dx - v.x, h.dz - v.z) < .7) v.inD = 1; v.steer(...(v.inD ? c : [h.dx, h.dz]), sp, dt); v.doors(); return false;
 }
-const partner = v => ents.find(e => e.type === 'villager' && e.ix === (v.ix ^ 1) && !e.dead), idle = e => e && !['hurt', 'mourn', 'beg', 'flee', 'chat', 'meet', 'wait', 'with', 'seat', 'toseat', 'rest', 'gohome'].includes(e.st);
+const partner = v => ents.find(e => e.type === 'villager' && e.ix === (v.ix ^ 1) && !e.dead), idle = e => e && !['hurt', 'mourn', 'beg', 'flee', 'chat', 'meet', 'wait', 'with', 'seat', 'toseat', 'rest', 'gohome', 'fight', 'watch'].includes(e.st);
 const strollTo = (v, r0, r1, t) => { for (let i = 0; i < 14; i++) { const a = rnd(6.28), d = rnd(r1, r0), x = CX + .5 + Math.cos(a) * d, z = CZ + .5 + Math.sin(a) * d; if (surfaceY(x, z) !== GROUND + 1 || houses.some(h => Math.hypot(h.x - x, h.z - z) < 7)) continue; v.tx = x; v.tz = z; v.go('walk', t); return true; } return false; };
 function takeSeat(v, t) { const o = partner(v), l = [...Array(8).keys()].filter(seatFree); if (!l.length) return false; const w = o && (o.st === 'seat' || o.st === 'toseat') ? l.find(i => i === (o.seatI ^ 1)) : undefined; v.seatI = w ?? pick(l); v.seatT = t; v.tl = null; v.go('toseat', 30); if (w === undefined && idle(o) && Math.hypot(o.x - v.x, o.z - v.z) < 16 && seatFree(v.seatI ^ 1) && Math.random() < .7) { o.seatI = v.seatI ^ 1; o.seatT = t; o.tl = null; o.go('toseat', 30); } return true; }
 
@@ -98,5 +98,5 @@ const FST = {
 }
 
 function folkIn() { // called when a world starts
-  storyT = now + rnd(70, 35); for (let i = 12; i < FOLKN; i++) { const s = seatPos((i - 12) % 8), v = new Villager(s.x - Math.sin(s.yaw) * .6, GROUND + 1.1, s.z - Math.cos(s.yaw) * .6, i); v.cool = rnd(40, 12); ents.push(v); if (i < 16) { v.seatI = i - 12; v.seatT = rnd(50, 25); v.go('toseat', 20); } else v.st = 'look'; }
+  BOUT.clear(); storyT = now + rnd(70, 35); for (let i = 12; i < FOLKN; i++) { const s = seatPos((i - 12) % 8), v = new Villager(s.x - Math.sin(s.yaw) * .6, GROUND + 1.1, s.z - Math.cos(s.yaw) * .6, i); v.cool = rnd(40, 12); ents.push(v); if (i < 16) { v.seatI = i - 12; v.seatT = rnd(50, 25); v.go('toseat', 20); } else v.st = 'look'; }
 }

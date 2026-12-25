@@ -84,7 +84,7 @@ class Villager extends Ent {
   go(st, t) { this.st = st; this.stT = t; this.t0 = 0; }
   next() {
     const w = this.per.w; let r = Math.random() * Object.values(w).reduce((a, b) => a + b); let k; for (k in w) if ((r -= w[k]) < 0) break;
-    if (k === 'chat') { const o = ents.find(e => e !== this && e.type === 'villager' && !e.dead && e.st !== 'chat' && e.st !== 'sit' && Math.hypot(e.x - this.x, e.z - this.z) < 14); if (o) { this.mate = o; o.mate = this; this.go('meet', 9); o.go('wait', 9); return; } k = 'walk'; }
+    if (k === 'chat') { const o = ents.find(e => e !== this && e.type === 'villager' && !e.dead && e.st !== 'chat' && e.st !== 'sit' && !BUSY.has(e.st) && Math.hypot(e.x - this.x, e.z - this.z) < 14); if (o) { this.mate = o; o.mate = this; this.go('meet', 9); o.go('wait', 9); return; } k = 'walk'; }
     if (k === 'sit') { if (this.cool > 0) k = 'look'; else { this.cool = rnd(40, 15); return this.go('sit', rnd(9, 5)); } }
     if (k === 'dance') return this.go('dance', rnd(5, 3)); if (k === 'look') return this.go('look', rnd(4, 2));
     for (let i = 0; i < 10; i++) { let x, z; if (Math.random() < .25 && houses.length) { const h = pick(houses); x = h.dx; z = h.dz; if (Math.hypot(x - this.x, z - this.z) < 4) { x = h.x + .5; z = h.z + .5; } } else { const a = rnd(6.28), d = rnd(24, 4); x = CX + Math.cos(a) * d; z = CZ + Math.sin(a) * d; if (surfaceY(x, z) !== GROUND + 1) continue; } this.tx = x; this.tz = z; this.go('walk', 14); return; } this.go('look', 2);
