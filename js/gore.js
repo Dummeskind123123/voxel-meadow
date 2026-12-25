@@ -1,22 +1,14 @@
 'use strict';
 // ---------- Weapons, blood, gibs ----------
-// model boxes: [x, y, z, sx, sy, sz, colour], muzzle points to -z
+// models and animation are in weapons.js
 Object.assign(I, { DEAGLE: 110, SHOTGUN: 111, RIFLE: 112, KATANA: 113, ROCKET: 114 });
 const wdef = (id, name, w) => { def(id, name, { solid: false }); DEF[id].wpn = w; };
-wdef(I.DEAGLE, 'Desert Eagle', { dmg: 34, mag: 7, cd: .24, rel: 1.3, spread: .004, kick: 1.1, pel: 1, len: .3, box: [[0, .05, -.1, .05, .06, .32, 0xc8ccd2], [0, .087, -.1, .026, .016, .3, 0x8f959c], [0, .01, -.06, .045, .04, .24, 0x9aa0a8], [0, -.075, .035, .046, .15, .075, 0x1d1d20], [0, -.03, -.045, .014, .012, .07, 0x9aa0a8], [0, .05, -.262, .026, .026, .006, 0x0c0c0e], [0, .1, .04, .03, .016, .02, 0x222226]] });
-wdef(I.SHOTGUN, 'Shotgun', { dmg: 7, mag: 6, cd: .75, rel: 1.9, spread: .06, kick: 1.7, pel: 9, len: .75, box: [[0, .06, -.42, .035, .035, .66, 0x2a2c31], [0, .02, -.36, .032, .032, .5, 0x3a3d44], [0, .015, -.34, .06, .055, .2, 0x7a4a28], [0, .04, -.02, .055, .09, .24, 0x34363c], [0, -.01, .22, .05, .1, .3, 0x7a4a28], [0, -.06, .07, .042, .1, .06, 0x7a4a28]] });
-wdef(I.RIFLE, 'Assault Rifle', { dmg: 18, mag: 30, cd: .095, rel: 1.7, spread: .016, kick: .42, pel: 1, auto: 1, len: .7, box: [[0, .05, -.45, .025, .025, .4, 0x22242a], [0, .05, -.28, .055, .06, .22, 0x8a5630], [0, .05, -.05, .055, .09, .28, 0x2c2e34], [0, -.09, -.1, .035, .2, .07, 0x3a3c42], [0, -.06, .06, .04, .13, .055, 0x8a5630], [0, .02, .22, .045, .09, .26, 0x8a5630], [0, .115, -.6, .012, .05, .012, 0x22242a]] });
-wdef(I.KATANA, 'Katana', { melee: 1, dmg: 70, cd: .42, len: .8, box: [[0, 0, -.44, .012, .045, .72, 0xdfe6ee], [0, -.018, -.44, .016, .012, .72, 0xffffff], [0, 0, -.07, .07, .09, .014, 0xc9a23a], [0, 0, .04, .035, .045, .2, 0x7a1620]] });
-wdef(I.ROCKET, 'Rocket Launcher', { rocket: 1, mag: 1, cd: .3, rel: 1.6, kick: 2, len: .7, box: [[0, .06, -.1, .11, .11, .85, 0x4d5a36], [0, .06, -.56, .13, .13, .08, 0x38422a], [0, .06, .34, .14, .14, .08, 0x38422a], [0, .06, -.63, .07, .07, .1, 0xb0382c], [0, -.05, -.05, .04, .14, .05, 0x222226], [.075, .13, -.15, .03, .07, .1, 0x222226]] });
+wdef(I.DEAGLE, 'Desert Eagle', { dmg: 34, mag: 7, cd: .24, rel: 1.45, spread: .004, kick: 1.1, pel: 1, len: .3 });
+wdef(I.SHOTGUN, 'Shotgun', { dmg: 7, mag: 6, cd: .75, rel: 2.5, spread: .06, kick: 1.7, pel: 9, len: .75 });
+wdef(I.RIFLE, 'Assault Rifle', { dmg: 18, mag: 30, cd: .095, rel: 1.7, spread: .016, kick: .42, pel: 1, auto: 1, len: .7 });
+wdef(I.KATANA, 'Katana', { melee: 1, dmg: 70, cd: .42, len: .8 });
+wdef(I.ROCKET, 'Rocket Launcher', { rocket: 1, mag: 1, cd: .3, rel: 1.6, kick: 2, len: .7 });
 const WPN = [I.DEAGLE, I.SHOTGUN, I.RIFLE, I.KATANA, I.ROCKET];
-function wpnIcon(w) { const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d'); let a = 9, b = -9, c = 9, d = -9; for (const q of w.box) { a = Math.min(a, q[2] - q[5] / 2); b = Math.max(b, q[2] + q[5] / 2); c = Math.min(c, q[1] - q[4] / 2); d = Math.max(d, q[1] + q[4] / 2); } const s = 74 / (b - a); g.translate(32, 32); g.rotate(-.5); g.scale(s, -s); g.translate(-(a + b) / 2, -(c + d) / 2); g.scale(1, 1); for (const q of w.box) { g.fillStyle = '#' + q[6].toString(16).padStart(6, '0'); g.fillRect(q[2] - q[5] / 2, q[1] - Math.max(q[4], .03) / 2, q[5], Math.max(q[4], .03)); } return k.toDataURL(); }
-const drawWpn = (b, m, w, s = 1) => { for (const q of w.box) { const r = q[6] >> 16, bl = q[6] & 255; b.box(m, q[0] * s, q[1] * s, q[2] * s, q[3] * s, q[4] * s, q[5] * s, q[6], r > bl * 1.5 && r < 200 && r - bl > 40 ? TX.planks : TX.metal); } };
-function drawGun(base, arm, w, a) {
-  const k = P.kick || 0, z = P.zoom || 0, r = P.reload > 0 ? Math.sin(Math.min(1, (1 - P.reload / w.rel)) * Math.PI) : 0; let m;
-  if (w.melee) { const s = P.slash > 0 ? 1 - P.slash : 0, q = Math.sin(s * Math.PI); m = M4.rz(M4.ry(M4.rx(M4.t(base, .34 - q * .5, -.3 + q * .16, -.55 - q * .12), .75 - q * 1), -.15 + q * 1.1), q * 1.3); }
-  else m = M4.rx(M4.t(base, lerp(.2, 0, z), lerp(-.2, -.137, z) - r * .22, lerp(-.48, -.42, z) + k * .07), k * .28 - r * .7);
-  drawWpn(handB, m, w); const g = M4.rx(M4.t(m, 0, w.melee ? 0 : -.1, .1), .25); arm(g); if (!w.melee && w.len > .4) arm(M4.ry(M4.rx(M4.t(m, -.05, -.05, -.25), .4), -.55));
-}
 const BLOOD = [.42, .008, .012], BLD = 0x6b0203, isBlood = c => c[0] < .6 && c[1] < .08 && c[2] < .08;
 function bleed(x, y, z, d, n, sp, skip) { for (let i = 0; i < n; i++) part({ x: x + rnd(.1, -.1), y: y + rnd(.1, -.1), z: z + rnd(.1, -.1), vx: d[0] * sp * rnd(1.2, .2) + rnd(1.8, -1.8), vy: d[1] * sp * rnd(1.2, .2) + rnd(2.8, -.6), vz: d[2] * sp * rnd(1.2, .2) + rnd(1.8, -1.8), s: rnd(.1, .04), col: pick([BLD, 0x8c0506, 0x520102]), rgb: BLOOD, life: 4, paint: 1, g: 14, skip, small: i % 3 ? 1 : 0 }); }
 function meat(x, y, z, n, cols, sp, d = [0, 0, 0]) { for (let i = 0; i < n; i++) part({ x, y, z, vx: rnd(sp, -sp) + d[0] * sp, vy: rnd(sp * 1.2, 0), vz: rnd(sp, -sp) + d[2] * sp, s: rnd(.13, .05), col: pick(cols), life: rnd(9, 4), hit: 1, g: 16, emi: -.8 }); }
@@ -39,16 +31,16 @@ let boomL = null;
 class Rocket extends Ent {
   constructor(o, d) { super('rocket', ...o); this.d = d; this.life = 5; }
   update(dt) { this.life -= dt; const o = [this.x, this.y, this.z], s = 26 * dt, h = raycast(o, this.d, s + .1, true); let t = h ? h.t : null; for (const e of ents) if (e.flesh && !e.dead && !(e.type === 'player' && e.pid === this.by)) { const r = rayBox(o, this.d, [e.x - .4, e.y, e.z - .4, e.x + .4, e.y + 1.9, e.z + .4]); if (r && r[0] < s && (t === null || r[0] < t)) t = r[0]; } if (t !== null) { t = Math.max(0, t - .1); explode(this.x + this.d[0] * t, this.y + this.d[1] * t, this.z + this.d[2] * t); return false; } this.x += this.d[0] * s; this.y += this.d[1] * s; this.z += this.d[2] * s; puff(this.x, this.y, this.z, 2, 0xaaaaaa, .4, .2); part({ x: this.x, y: this.y, z: this.z, s: .2, col: 0xffa030, life: .12, g: 0, emi: 2 }); return this.life > 0; }
-  draw() { this.begin(); const m = M4.rx(M4.ry(M4.t(M4.id(), this.x, this.y, this.z), Math.atan2(-this.d[0], -this.d[2])), Math.asin(this.d[1])); solidB.box(m, 0, 0, 0, .1, .1, .4, 0x4d5a36); solidB.box(m, 0, 0, -.24, .07, .07, .12, 0xb0382c); }
+  draw() { this.begin(); const m = M4.rx(M4.ry(M4.t(M4.id(), this.x, this.y, this.z), Math.atan2(-this.d[0], -this.d[2])), Math.asin(this.d[1])); const q = M4.t(M4.s(m, 1.25, 1.25, 1.25), 0, -.07, .45); drawGroup(solidB, q, MODEL[I.ROCKET].rocket); drawGroup(solidB, q, MODEL[I.ROCKET].fins); }
 }
 const ammo = {};
 function updateGun(dt, w, id, o, d) { // called every step while a weapon is held
   P.cd = Math.max(0, (P.cd || 0) - dt); if (ammo[id] === undefined) ammo[id] = w.mag; const pull = w.auto || w.melee ? mL : P.click; P.click = false;
-  if (P.reload > 0) { P.reload -= dt; if (P.reload <= 0) { ammo[id] = w.mag; SND.reload(); } return; } if (!w.melee && (ammo[id] <= 0 || (keys.KeyR && ammo[id] < w.mag))) { P.reload = w.rel; SND.reload(); return; } if (!pull || P.cd > 0) return; P.cd = w.cd;
-  NET.shot(id); if (w.melee) { P.slash = 1; SND.slash(); let best = null; for (const a of [0, -.25, .25, -.5, .5]) { const c = Math.cos(a), s = Math.sin(a), q = [d[0] * c + d[2] * s, d[1], d[2] * c - d[0] * s], r = shootRay(o, q, 3.4, w); if (r.v && !best) best = [r, q]; } if (best) { const [r, q] = best; applyHits([r], q, w); scare(P.x, P.z, 12); } return; }
-  ammo[id]--; P.kick = Math.min(1.6, (P.kick || 0) + w.kick); P.flash = 1; P.pitch = clamp(P.pitch + w.kick * .018, -1.55, 1.55); P.yaw += rnd(.008, -.008) * w.kick; const R = [Math.cos(P.yaw), 0, -Math.sin(P.yaw)], sd = .2 * (1 - (P.zoom || 0)), mz = o.map((v, i) => v + d[i] * (w.len + .35) + R[i] * sd - (i === 1 ? .12 : 0)); scare(P.x, P.z, 32); SND.shot(w);
-  for (let i = 0; i < 5; i++) part({ x: mz[0], y: mz[1], z: mz[2], vx: d[0] * 3 + rnd(1, -1), vy: d[1] * 3 + rnd(1, -1), vz: d[2] * 3 + rnd(1, -1), s: rnd(.12, .05), col: pick([0xffe890, 0xffb040]), life: .06, g: 0, emi: 3 }); puff(mz[0], mz[1], mz[2], 2, 0xcccccc, .5, .08);
-  if (w.rocket) { NET.rocket(mz, d, id); return; } part({ x: o[0] + d[0] * .5 + R[0] * .2, y: o[1] - .12 + d[1] * .5, z: o[2] + d[2] * .5 + R[2] * .2, vx: R[0] * 2.4, vy: 2.4, vz: R[2] * 2.4, s: .035, col: w.pel > 1 ? 0xc03028 : 0xd8b040, life: 1.6, hit: 1 });
+  if (P.reload > 0) { P.reload -= dt; if (P.reload <= 0) ammo[id] = w.mag; return; } if (!w.melee && (ammo[id] <= 0 || (keys.KeyR && ammo[id] < w.mag))) { P.rE = ammo[id] <= 0; P.rN = w.mag - Math.max(0, ammo[id]); P.rT = P.reload = w.pel > 1 ? w.rel * (.3 + .7 * P.rN / w.mag) : w.rel; return; } if (!pull || P.cd > 0) return; P.cd = w.cd;
+  NET.shot(id); if (w.melee) { P.slash = 1; ANM.slash(); SND.slash(); let best = null; for (const a of [0, -.25, .25, -.5, .5]) { const c = Math.cos(a), s = Math.sin(a), q = [d[0] * c + d[2] * s, d[1], d[2] * c - d[0] * s], r = shootRay(o, q, 3.4, w); if (r.v && !best) best = [r, q]; } if (best) { const [r, q] = best; applyHits([r], q, w); scare(P.x, P.z, 12); } return; }
+  ANM.fire(w); ammo[id]--; P.kick = Math.min(1.6, (P.kick || 0) + w.kick); P.flash = 1; P.pitch = clamp(P.pitch + w.kick * .018, -1.55, 1.55); P.yaw += rnd(.008, -.008) * w.kick; const R = [Math.cos(P.yaw), 0, -Math.sin(P.yaw)], sd = .2 * (1 - (P.zoom || 0)), mz = o.map((v, i) => v + d[i] * (w.len + .35) + R[i] * sd - (i === 1 ? .12 : 0)); scare(P.x, P.z, 32); SND.shot(w);
+  for (let i = 0; i < 3; i++) part({ x: mz[0], y: mz[1], z: mz[2], vx: d[0] * 3 + rnd(1, -1), vy: d[1] * 3 + rnd(1, -1), vz: d[2] * 3 + rnd(1, -1), s: rnd(.12, .05), col: pick([0xffe890, 0xffb040]), life: .06, g: 0, emi: 3 }); puff(mz[0], mz[1], mz[2], 2, 0xcccccc, .5, .08);
+  if (w.rocket) { NET.rocket(mz, d, id); return; } if (w.pel === 1) { const g = ANM.G ? xf(ANM.G, [.03, .07, -.03]) : [.2, -.12, -.5]; casing(...g, 0); }
   const sp = w.spread * (P.zoom > .5 ? .35 : 1), hits = []; for (let i = 0; i < w.pel; i++) { const l = d.map(v => v + rnd(sp, -sp)), n = Math.hypot(...l), q = l.map(v => v / n), r = shootRay(o, q, 100, w); if (r.v) hits.push(r); } applyHits(hits, d, w);
 }
 Object.assign(SND, {

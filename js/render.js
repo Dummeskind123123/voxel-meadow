@@ -16,7 +16,7 @@ let PR = null, PQ = -1, texA, texN, hiA = null, hiN = null, hiRes = 0, shTex, sh
 const chunks = Array.from({ length: NC * NC }, (_, i) => ({ cx: i % NC, cz: i / NC | 0, vao: null, n: 0, wvao: null, wn: 0, gvao: null, gn: 0, ymax: H }));
 const QMAX = 60000, GRASS_R = [0, 0, 0, 34, 62];
 // per texture layer: parallax depth, translucency, porosity, specular f0
-const matU = new Float32Array(NT * 4); for (const n in TX) matU.set(({ grass: [.06, .1, .7, .03], grassSide: [.05, .1, .9, .03], dirt: [.06, 0, 1, .03], stone: [.05, 0, .6, .04], sand: [.03, 0, 1, .035], log: [.07, 0, .8, .03], logTop: [.02, 0, .9, .03], leaves: [0, .4, .4, .04], planks: [.03, 0, .8, .04], brick: [.07, 0, .9, .04], glass: [0, 0, 0, .08], cobble: [.09, 0, .7, .04], window: [0, 0, .1, .06], coal: [.05, 0, .6, .06], tallgrass: [0, .3, .3, .03], rose: [0, .8, .2, .03], daisy: [0, .8, .2, .03], roof: [.07, 0, .7, .045], gravel: [.08, 0, .8, .04], skin: [0, .22, .1, .035], metal: [0, 0, 0, .62], drop: [0, 0, 0, .06], smoke: [0, .6, 0, 0] })[n] || [0, 0, .7, .03], TX[n] * 4);
+const matU = new Float32Array(NT * 4); for (const n in TX) matU.set(({ grass: [.06, .1, .7, .03], grassSide: [.05, .1, .9, .03], dirt: [.06, 0, 1, .03], stone: [.05, 0, .6, .04], sand: [.03, 0, 1, .035], log: [.07, 0, .8, .03], logTop: [.02, 0, .9, .03], leaves: [0, .4, .4, .04], planks: [.03, 0, .8, .04], brick: [.07, 0, .9, .04], glass: [0, 0, 0, .08], cobble: [.09, 0, .7, .04], window: [0, 0, .1, .06], coal: [.05, 0, .6, .06], tallgrass: [0, .3, .3, .03], rose: [0, .8, .2, .03], daisy: [0, .8, .2, .03], roof: [.07, 0, .7, .045], gravel: [.08, 0, .8, .04], skin: [0, .22, .1, .035], metal: [0, 0, 0, .62], gunsteel: [0, 0, 0, .2], walnut: [0, 0, .3, .06], grip: [0, 0, .2, .04], wrap: [0, 0, .5, .035], blade: [0, 0, 0, .7], drop: [0, 0, 0, .06], smoke: [0, .6, 0, 0] })[n] || [0, 0, .7, .03], TX[n] * 4);
 
 const bindT = (unit, target, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, t); };
 function mkTex(w, h, ifmt, fmt, type, filt, wrap = gl.CLAMP_TO_EDGE, data = null) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filt], [gl.TEXTURE_MAG_FILTER, filt], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); t.w = w; t.h = h; return t; }
@@ -129,7 +129,7 @@ class Batch {
     d[o + 12] = r; d[o + 13] = g; d[o + 14] = b; d[o + 15] = alpha; d[o + 16] = lay; d[o + 17] = this.sky; d[o + 18] = this.blk; d[o + 19] = emi;
   }
 }
-const solidB = new Batch(6000), alphaB = new Batch(4000), handB = new Batch(200);
+const solidB = new Batch(6000), alphaB = new Batch(4000), handB = new Batch(900);
 
 // ---------- camera math ----------
 const cam = { x: CX, y: 40, z: CZ, yaw: 0, pitch: 0, roll: 0, fov: 75 };
@@ -213,7 +213,7 @@ function render(time, set, held, coat) {
   gl.disable(gl.CULL_FACE); U = use(PR.water); gl.uniform3f(U.uOff, 0, 0, 0); gl.bindVertexArray(skirt.vao); gl.drawElements(gl.TRIANGLES, skirt.n * 6, gl.UNSIGNED_INT, 0); for (let i = seen.length - 1; i >= 0; i--) if (seen[i].wn) chunk(U, seen[i], 'wvao', 'wn');
   const rn = [1500, 3500, 7000, 13000, 22000][q]; gl.depthMask(false); for (const [m, a, n] of [[0, wx.rain, rn], [2, wx.rain, rn / 3 | 0], [1, wx.snow, rn * .8 | 0]]) if (a > .02 && !under) { U = use(PR.rain); gl.uniform1f(U.uMode, m); gl.uniform1f(U.uAmt, a); gl.bindVertexArray(skyVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } gl.enable(gl.CULL_FACE);
   if (alphaB.n) { gl.bindBuffer(gl.ARRAY_BUFFER, instVB2); gl.bufferData(gl.ARRAY_BUFFER, alphaB.d.subarray(0, alphaB.n * 20), gl.DYNAMIC_DRAW); use(PR.soft); drawInst(instVAO2, alphaB.n); } gl.depthMask(true);
-  if (handB.n) { gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.bindBuffer(gl.ARRAY_BUFFER, instVB2); gl.bufferData(gl.ARRAY_BUFFER, handB.d.subarray(0, handB.n * 20), gl.DYNAMIC_DRAW); use(PR.inst, mul4(persp(70, W / Hh, .02, 20), V)); drawInst(instVAO2, handB.n); }
+  if (handB.n) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.bindBuffer(gl.ARRAY_BUFFER, instVB2); gl.bufferData(gl.ARRAY_BUFFER, handB.d.subarray(0, handB.n * 20), gl.DYNAMIC_DRAW); use(PR.inst, mul4(persp(70, W / Hh, .02, 20), V)); drawInst(instVAO2, handB.n); }
   gl.disable(gl.BLEND);
   if (post) {
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(skyVAO); let src = RT.B; RT.bl.forEach((b, i) => { bindT(11, gl.TEXTURE_2D, src); fs(PR.down, b.f, b.w, b.h, U => gl.uniform1f(U.uFirst, +(i === 0))); src = b.t; }); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = RT.bl.length - 1; i > 0; i--) { bindT(11, gl.TEXTURE_2D, RT.bl[i].t); fs(PR.up, RT.bl[i - 1].f, RT.bl[i - 1].w, RT.bl[i - 1].h); } gl.disable(gl.BLEND);

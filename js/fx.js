@@ -41,6 +41,7 @@ function drawParts() {
     if (p.face) { m = cm.slice(); m[3] = p.x; m[7] = p.y; m[11] = p.z; B_.box(m, 0, 0, 0, s, s, .01, p.col, p.lay, p.fly ? p.emi * (.5 + .5 * Math.sin(p.t * 5)) : p.emi || (p.lay === TX.drop ? -1 : 0)); continue; }
     if (PQ > 0 && p.paint) { const sp = Math.hypot(p.vx, p.vy, p.vz), sx = p.vx * cm[0] + p.vy * cm[4] + p.vz * cm[8], sy = p.vx * cm[1] + p.vy * cm[5] + p.vz * cm[9], q = Math.hypot(sx, sy); m = cm.slice(); m[3] = p.x; m[7] = p.y; m[11] = p.z; if (q > .05) m = M4.rz(m, Math.atan2(-sx, sy)); B_.box(m, 0, 0, 0, s, s * (1 + Math.min(3, q * .13)), .01, p.col, TX.drop, -1); continue; }
     m = M4.t(M4.id(), p.x, p.y, p.z); if (p.paint) { const sp = Math.hypot(p.vx, p.vz); m = M4.rx(M4.ry(m, Math.atan2(-p.vx, -p.vz)), Math.atan2(p.vy, sp)); B_.box(m, 0, 0, 0, s * .8, s * .8, s + Math.hypot(sp, p.vy) * .014, p.col); B_.box(m, 0, 0, 0, s * 1.05, s * 1.05, s * .8, p.col); }
+    else if (p.sz) B_.box(M4.rx(M4.ry(m, p.rot), p.g ? p.t * p.spin : 0), 0, p.g ? 0 : p.sz[1] / 2, 0, ...p.sz, p.col, p.lay);
     else B_.box(M4.rx(M4.ry(m, p.rot), p.rot), 0, 0, 0, s, s, s, p.col, p.lay, p.emi, p.fade ? .55 * (1 - k) : 1);
   }
 }
