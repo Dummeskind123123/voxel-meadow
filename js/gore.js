@@ -36,13 +36,14 @@ class Rocket extends Ent {
 }
 const ammo = {};
 function updateGun(dt, w, id, o, d) { // called every step while a weapon is held
+  if (w.thr) { updateThrow(dt, w, id, o, d); return; } const ready = !w.spin || spinTick(dt, w, (mL || mR) && !(P.reload > 0));
   P.cd = Math.max(0, (P.cd || 0) - dt); if (ammo[id] === undefined) ammo[id] = w.mag; const pull = w.auto || w.melee ? mL : P.click; P.click = false;
-  if (P.reload > 0) { P.reload -= dt; if (P.reload <= 0) ammo[id] = w.mag; return; } if (!w.melee && (ammo[id] <= 0 || (keys.KeyR && ammo[id] < w.mag))) { P.rE = ammo[id] <= 0; P.rN = w.mag - Math.max(0, ammo[id]); P.rT = P.reload = w.pel > 1 ? w.rel * (.3 + .7 * P.rN / w.mag) : w.rel; return; } if (!pull || P.cd > 0) return; P.cd = w.cd;
+  if (P.reload > 0) { P.reload -= dt; if (P.reload <= 0) ammo[id] = w.mag; return; } if (!w.melee && (ammo[id] <= 0 || (keys.KeyR && ammo[id] < w.mag))) { P.rE = ammo[id] <= 0; P.rN = w.mag - Math.max(0, ammo[id]); P.rT = P.reload = w.pel > 1 ? w.rel * (.3 + .7 * P.rN / w.mag) : w.rel; return; } if (!pull || P.cd > 0 || !ready) return; P.cd = w.cd;
   NET.shot(id); if (w.melee) { P.slash = 1; ANM.slash(); SND.slash(); let best = null; for (const a of [0, -.25, .25, -.5, .5]) { const c = Math.cos(a), s = Math.sin(a), q = [d[0] * c + d[2] * s, d[1], d[2] * c - d[0] * s], r = shootRay(o, q, 3.4, w); if (r.v && !best) best = [r, q]; } if (best) { const [r, q] = best; applyHits([r], q, w); scare(P.x, P.z, 12); } return; }
   ANM.fire(w); ammo[id]--; P.kick = Math.min(1.6, (P.kick || 0) + w.kick); P.flash = 1; P.pitch = clamp(P.pitch + w.kick * .018, -1.55, 1.55); P.yaw += rnd(.008, -.008) * w.kick; const R = [Math.cos(P.yaw), 0, -Math.sin(P.yaw)], sd = .2 * (1 - (P.zoom || 0)), mz = o.map((v, i) => v + d[i] * (w.len + .35) + R[i] * sd - (i === 1 ? .12 : 0)); scare(P.x, P.z, 32); SND.shot(w);
   for (let i = 0; i < 3; i++) part({ x: mz[0], y: mz[1], z: mz[2], vx: d[0] * 3 + rnd(1, -1), vy: d[1] * 3 + rnd(1, -1), vz: d[2] * 3 + rnd(1, -1), s: rnd(.12, .05), col: pick([0xffe890, 0xffb040]), life: .06, g: 0, emi: 3 }); puff(mz[0], mz[1], mz[2], 2, 0xcccccc, .5, .08);
-  if (w.rocket) { NET.rocket(mz, d, id); return; } if (w.pel === 1) { const g = ANM.G ? xf(ANM.G, [.03, .07, -.03]) : [.2, -.12, -.5]; casing(...g, 0); }
-  const sp = w.spread * (P.zoom > .5 ? .35 : 1) * (P.duck ? .6 : 1), hits = []; for (let i = 0; i < w.pel; i++) { const l = d.map(v => v + rnd(sp, -sp)), n = Math.hypot(...l), q = l.map(v => v / n), r = shootRay(o, q, 100, w); if (r.v) hits.push(r); } applyHits(hits, d, w);
+  if (w.rocket) { NET.rocket(mz, d, id); return; } if (w.pel === 1 && !w.bolt) { const g = ANM.G ? xf(ANM.G, [.03, .07, -.03]) : [.2, -.12, -.5]; casing(...g, 0); }
+  const sp = w.spread * (P.zoom > .5 ? w.scope ? .004 : .35 : 1) * (P.duck ? .6 : 1), hits = []; for (let i = 0; i < w.pel; i++) { const l = d.map(v => v + rnd(sp, -sp)), n = Math.hypot(...l), q = l.map(v => v / n), r = shootRay(o, q, w.rng || 100, w); if (r.v) hits.push(r); } applyHits(hits, d, w);
 }
 Object.assign(SND, {
   shot: (w, p = null) => { const b = w.rocket ? .7 : w.auto ? .8 : 1.2; noise(w.auto ? 1500 : 900, .5, w.pel > 1 ? .55 : .38, 1.6 * b, p, 'lowpass'); noise(3800, .7, .08, .7 * b, p); tone(w.pel > 1 ? 110 : 160, 38, .22, .8 * b, p, 'square'); if (w.pel > 1 && !p) setTimeout(() => SND.reload(), 330); },

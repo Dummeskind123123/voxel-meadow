@@ -13,3 +13,7 @@ All recordings in `js/sfx-data.js` are CC0 (public domain). They were cut, mixed
 - **Animals, thunder, one scream:** [BigSoundBank](https://bigsoundbank.com) (cows 0546, 2382 to 2384, pig 1658, sheep 2343 to 2348, thunder 2718, 3114, 3115, 3179, 3182, cry of pain 2361)
 - **Ambience:** [Rain](https://opengameart.org/content/rain-loopable), [Wind](https://opengameart.org/content/wind1), [Bird chirping](https://opengameart.org/content/bird-chirping-sounds), [Crickets](https://opengameart.org/content/crickets-ambient-noise-loopable)
 - **Crowd at street fights:** no recordings, computed by the game itself in js/crowd.js
+
+## Newer weapons and fire
+
+The M4, sniper rifle, Uzi, minigun, Molotov and nuke reuse the recordings above at other speeds and in layers. The minigun motor, the crackling fire, the siren, the beeping and the low rumble of the nuke are computed by the game itself (`js/arsenal.js`, `js/fire.js`).

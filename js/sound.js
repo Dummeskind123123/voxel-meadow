@@ -40,6 +40,7 @@ const voice = p => 1 + (((p.var ?? Math.abs(p.x * 7.3 + p.z * 3.1)) * 7.7) % 1 -
   const old = { ...SND }, mf = p => p && p.fem ? '_f' : '_m';
   const use = (n, f) => { SND[n] = (...a) => { if (!f(...a)) old[n](...a); }; };
   use('shot', (w, p = null) => {
+    if (w.snd) { let ok = false; w.snd.forEach(([n, v, rate, delay], i) => { ok = smp(n, v * (p ? 1.15 : .95), p, { r: w.scope ? 170 : 110, rate, delay, key: w.auto ? 'r' + i + (p ? p.pid ?? 'x' : '') : 0 }) || ok; }); if (ok && !p && !w.bolt) smp('casing', .2, null, { delay: rnd(.62, .45), gap: .06 }); return ok; }
     const n = w.rocket ? 'rocket' : w.pel > 1 ? 'shotgun' : w.auto ? 'rifle' : 'deagle', ok = smp(n, p ? 1.15 : .95, p, { r: 110, key: w.auto ? 'r' + (p ? p.pid ?? 'x' : '') : 0 });
     if (ok && !p) { if (w.pel > 1) { smp('pump', .55, null, { delay: .33 }); smp('casing', .22, null, { delay: 1.05, rate: .7 }); } else if (!w.rocket) smp('casing', .2, null, { delay: rnd(.62, .45), gap: .06 }); } return ok;
   });
