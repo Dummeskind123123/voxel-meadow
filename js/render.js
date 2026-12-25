@@ -4,9 +4,11 @@ const canvas = document.getElementById('c');
 const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance', alpha: false });
 if (!gl) document.getElementById('loadmsg').textContent = 'This game needs WebGL2. Please open it in an up-to-date Chrome, Edge or Firefox.';
 const HDR = gl && gl.getExtension('EXT_color_buffer_float'), TQ = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (gl) gl.getExtension('OES_texture_float_linear');
-function prog(vs, fs, name) {
-  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const k = gl.createShader(t); gl.shaderSource(k, s); gl.compileShader(k); if (!gl.getShaderParameter(k, gl.COMPILE_STATUS)) throw new Error('Shader ' + name + ': ' + gl.getShaderInfoLog(k)); gl.attachShader(p, k); }
-  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link ' + name + ': ' + gl.getProgramInfoLog(p));
+function progStart(vs, fs) { // asks nothing yet, so the browser can build many programs at the same time
+  const p = gl.createProgram(), ks = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const k = gl.createShader(t); gl.shaderSource(k, s); gl.compileShader(k); gl.attachShader(p, k); return k; }); gl.linkProgram(p); return { p, ks };
+}
+function progEnd({ p, ks }, name) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { for (const k of ks) if (!gl.getShaderParameter(k, gl.COMPILE_STATUS)) throw new Error('Shader ' + name + ': ' + gl.getShaderInfoLog(k)); throw new Error('Link ' + name + ': ' + gl.getProgramInfoLog(p)); } for (const k of ks) gl.deleteShader(k);
   const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n.replace('[0]', '')] = gl.getUniformLocation(p, n); }
   gl.useProgram(p); for (const n in UNIT_) if (u[n]) gl.uniform1i(u[n], UNIT_[n]); if (u.uMat) gl.uniform4fv(u.uMat, matU); return { p, u };
 }
@@ -42,7 +44,7 @@ function initGL() {
 // ---------- quality ----------
 const GFX = ['Low', 'Medium', 'High', 'Ultra', 'Omega'];
 function applyGfx() { // builds shaders and buffers for SET.gfx
-  let q = clamp(SET.gfx | 0, 0, 4); if (!HDR) q = 0; if (q === PQ) return; const t0 = performance.now(), src = shaders(q, GRASS_R[q] || 40), np = {}; for (const k in src) np[k] = prog(...src[k], k);
+  let q = clamp(SET.gfx | 0, 0, 4); if (!HDR) q = 0; if (q === PQ) return; const t0 = performance.now(), src = shaders(q, GRASS_R[q] || 40), np = {}, st = {}; for (const k in src) st[k] = progStart(...src[k]); for (const k in src) np[k] = progEnd(st[k], k);
   if (PR) for (const k in PR) gl.deleteProgram(PR[k].p); PR = np; PQ = q; if (q > 0 && !n3Tex) make3D();
   const n = [1024, 2048, 2048, 4096, 4096][q]; if (n !== SHN) { SHN = n; if (shTex) { gl.deleteTexture(shTex); shFB.forEach(f => gl.deleteFramebuffer(f)); } shTex = gl.createTexture(); bindT(2, gl.TEXTURE_2D_ARRAY, shTex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT24, n, n, 2); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); shFB = [0, 1].map(l => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, shTex, 0, l); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); return f; }); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   freeRT(); setHiTex([64, 128, 128, 256, 256][q]); shT = [-9, -9]; ripInit(q); PR.ms = performance.now() - t0;
