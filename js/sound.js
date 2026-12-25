@@ -3,7 +3,7 @@
 // Until they are decoded (or if that fails) the old synthesized sounds are used.
 const SMP = {}, smpLast = {}, smpLive = [];
 (() => {
-  const s = document.createElement('script'); s.src = 'js/sfx-data.js?v=4'; s.async = true;
+  const s = document.createElement('script'); s.src = 'js/sfx-data.js?v=5'; s.async = true;
   s.onload = async () => {
     const dec = new OfflineAudioContext(1, 1, 48000), names = Object.keys(SFX_DATA);
     for (const n of names) try {
@@ -18,7 +18,7 @@ const SMP = {}, smpLast = {}, smpLive = [];
 // o: r = audible range, rate, gap = shortest time between two of them, delay, dur, key = cut off the previous one with this key
 function smp(name, v = 1, p = null, o = {}) {
   const S_ = SMP[name]; if (!S_) return false; if (!AC) return true;
-  const t = AC.currentTime + (o.delay || 0), R = o.r || 26; let pan = 0, lp = 0;
+  const t = AC.currentTime + (o.delay || 0), R = o.r || 26; let pan = o.pan || 0, lp = 0;
   if (o.gap) { if (t - (smpLast[name] ?? -9) < o.gap) return true; smpLast[name] = t; }
   if (p) {
     const dx = p.x - cam.x, dy = (p.y || 0) - cam.y, dz = p.z - cam.z, d = Math.hypot(dx, dy, dz), k = clamp(1 - d / R, 0, 1); v *= k * k; const up = caveK > .05 && lightAt(p.x, (p.y || 0) + 1, p.z)[0] > .3 ? 1 - .85 * caveK : 1; v *= up; if (v < .004) return true; // the surface is muffled from below
@@ -44,6 +44,9 @@ const voice = p => 1 + (((p.var ?? Math.abs(p.x * 7.3 + p.z * 3.1)) * 7.7) % 1 -
     if (ok && !p) { if (w.pel > 1) { smp('pump', .55, null, { delay: .33 }); smp('casing', .22, null, { delay: 1.05, rate: .7 }); } else if (!w.rocket) smp('casing', .2, null, { delay: rnd(.62, .45), gap: .06 }); } return ok;
   });
   use('reload', () => smp('bolt', .6)); use('pump', () => smp('pump', .6)); use('magOut', () => smp('magOut', .55)); use('magIn', () => smp('magIn', .7)); use('shellIn', () => smp('shell', .6));
+  // bare fists: k = kind of punch (s straight, h hook, u uppercut), side = -1 left .. 1 right; hooks and uppercuts sound heavier
+  const heavy = { s: 1, h: .92, u: .86 }; use('swoosh', (k, side, v) => smp('punchAir', v, null, { rate: heavy[k], pan: side * .3 }));
+  use('punch', (k, side) => smp('punch', k === 's' ? 1 : 1.15, null, { rate: heavy[k], pan: side * .15 })); use('punchWall', (k, side) => smp('punchWall', .85, null, { rate: heavy[k], pan: side * .15 }));
   use('slash', () => smp('slash', .6)); use('boom', p => smp('boom', 1.5, p, { r: 150 }));
   use('squish', p => smp('flesh', .75, p, { gap: .04 })); use('gore', p => smp('gore', 1, p, { r: 34, gap: .05 })); use('splat', p => smp('splat', .35, p, { gap: .07 }));
   use('scream', p => smp('scream' + mf(p), .9, p, { r: 48, rate: voice(p), gap: .12 })); use('wail', p => smp('wail' + mf(p), .75, p, { r: 38, rate: voice(p), gap: .5 }));

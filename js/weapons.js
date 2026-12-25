@@ -165,7 +165,7 @@ function punchPose(t, k, from) {
 }
 function drawFists(dt, s, e) { // s = item in the hand or null, e = 0..1 hand at the mouth while eating
   const A = FAU; dt = Math.min(dt, .05); ANM.id = 0; const id = s ? s.id : 0; if (A.id !== id) { A.id = id; A.eq = 0; A.r = A.l = A.use = 9; } A.eq = Math.min(1, A.eq + dt * 3.4); const was = [A.r, A.l]; A.r += dt; A.l += dt; A.use += dt; A.last += dt;
-  if (swing > A.was + .01) { if (s) { if (A.use > .16) { A.use = 0; A.push = !mL; } } else if (Math.min(A.r, A.l) > .17) { A.n = A.last > .9 ? 0 : (A.n + 1) % COMBO.length; A.last = 0; const [h, k] = COMBO[A.n]; A[h + 'f'] = A[h + 'p']; A[h] = 0; A[h + 'k'] = k; } } A.was = swing;
+  if (swing > A.was + .01) { if (s) { if (A.use > .16) { A.use = 0; A.push = !mL; } } else if (Math.min(A.r, A.l) > .17) { A.n = A.last > .9 ? 0 : (A.n + 1) % COMBO.length; A.last = 0; const [h, k] = COMBO[A.n]; A[h + 'f'] = A[h + 'p']; A[h] = 0; A[h + 'k'] = k; SND.swoosh(k, h === 'r' ? 1 : -1, mL && P.hit && !P.aim ? .4 : 1.2); } } A.was = swing;
   // look lag, landing, running and breathing, like the guns
   const q = 1 - Math.exp(-11 * dt); A.lx = clamp(lerp(A.lx + clamp(angDiff(A.yaw, P.yaw), -.3, .3) * .55, 0, q), -.14, .14); A.ly = clamp(lerp(A.ly + clamp(P.pitch - A.pitch, -.3, .3) * .55, 0, q), -.14, .14); A.yaw = P.yaw; A.pitch = P.pitch; if (P.onGround && !A.gnd) A.y[1] -= clamp(-A.vy * .1, 0, 1.4); A.gnd = P.onGround; A.vy = P.vy || 0; spr(A.y, 150, 15, dt); spr(A.hit, 420, 22, dt);
   A.run = lerp(A.run, P.sprint && P.mv > .5 && A.last > .5 ? 1 : 0, 1 - Math.exp(-9 * dt)); const bob = P.bob || 0, mv = SET.bob ? P.mv || 0 : 0, up = (1 - (1 - A.eq) ** 3 - 1) * .4 + A.y[0] * .5 - clamp((P.onGround || P.fly ? 0 : P.vy) * .006, -.05, .05), B_ = camMat();
@@ -178,7 +178,7 @@ function drawFists(dt, s, e) { // s = item in the hand or null, e = 0..1 hand at
   }
   const free = 1 - Math.max(blastK, petK);
   for (const h of ['r', 'l']) {
-    const k = h === 'r' ? 1 : -1, t = A[h], o = h === 'r' ? A.l : A.r, th = A[h + 'k'] === 's' ? .1 : .135, p = [...punchPose(t, A[h + 'k'], A[h + 'f'])]; A[h + 'p'] = [...p]; if (was[k > 0 ? 0 : 1] < th && t >= th && (P.aim || (P.hit && P.hit.t < 4.2))) { A.hit[1] = 2.6; A.hh = h; } if (o < .3) { const c = Math.sin(clamp(o / .3, 0, 1) * Math.PI); p[2] += c * .06; p[0] += c * .025; } // the other fist pulls back
+    const k = h === 'r' ? 1 : -1, t = A[h], o = h === 'r' ? A.l : A.r, th = A[h + 'k'] === 's' ? .1 : .135, p = [...punchPose(t, A[h + 'k'], A[h + 'f'])]; A[h + 'p'] = [...p]; if (was[k > 0 ? 0 : 1] < th && t >= th) { const b = P.aim && Math.hypot(P.aim.x - P.x, P.aim.z - P.z) - P.aim.hw < 3.2; if (b || (!P.aim && P.hit && P.hit.t < 4.2)) { A.hit[1] = b ? 3.4 : 2.6; A.hh = h; SND[b ? 'punch' : 'punchWall'](A[h + 'k'], k); } } if (o < .3) { const c = Math.sin(clamp(o / .3, 0, 1) * Math.PI); p[2] += c * .06; p[0] += c * .025; } // the other fist pulls back
     const g = k > 0 ? p : mirror(p); if (k < 0) { if (free < .05) continue; g[1] -= .02 + (1 - free) * .4; } life(g, k); if (A.hh === h) g[2] += A.hit[0]; handFist(B_, pose6(M4.id(), g), k, g.slice(6));
     if (t > .05 && t < .16) { const a = 1 - Math.abs(t - .1) / .06, m = mul34(B_, pose6(M4.id(), g)); if (a > 0) for (let i = 0; i < 3; i++) handB.box(m, (i - 1) * .034, [.018, .034, .006][i], .13 + i * .03, .003, .003, .2, 0xffffff, TX.plain, .4, .16 * a); }
   }
@@ -192,5 +192,6 @@ function trail(base, w) { // glowing arc behind the blade, rebuilt from the cut 
   const N = 30, st = .0027, end = clamp((.3 - ANM.sl) / .13, 0, 1); let o = null; for (let i = 0; i <= N; i++) { const t = ANM.sl - i * st; if (t < .045) break; const g = pose6(M4.id(), swordPose(t, w)), a = xf(g, [0, .02, -.35]), b = xf(g, [0, .085, -.86]); if (o) for (let k = 0; k < 3; k++) { const A = v3.mix(a, b, k / 3), B2 = v3.mix(a, b, (k + 1) / 3), c = v3.mix(o[0], o[1], k / 3), d = v3.mix(o[0], o[1], (k + 1) / 3), u = v3.add(v3.mix(A, B2, .5), v3.mix(c, d, .5), -1), v = v3.mix(v3.add(B2, A, -1), v3.add(d, c, -1), .5), n = v3.x(u, v), L = v3.len(n) || 1; if (L < 1e-6) continue; const q = [0, 1, 2].map(j => (A[j] + B2[j] + c[j] + d[j]) / 4), m = [u[0], v[0], n[0] / L, q[0], u[1], v[1], n[1] / L, q[1], u[2], v[2], n[2] / L, q[2]]; handB.box(mul34(base, m), 0, 0, 0, 1, 1, .001, 0xdcecff, TX.plain, .9, (.1 + k * .11) * (1 - i / (N + 1)) * end); } o = [a, b]; }
 }
 Object.assign(SND, {
+  swoosh: (k, side, v) => noise(700, 1.2, .12, .2 * v), punch: () => noise(180, 1, .14, .9), punchWall: () => noise(240, 1.4, .09, .5),
   magOut: () => { noise(2300, 5, .05, .5); setTimeout(() => noise(1200, 3, .07, .4), 60); }, magIn: () => { noise(900, 3, .07, .8); noise(3000, 6, .04, .5); }, shellIn: () => { noise(1500, 4, .05, .55); }, pump: () => { noise(1300, 3, .08, .8); setTimeout(() => noise(2100, 3, .08, .9), 110); }
 });
