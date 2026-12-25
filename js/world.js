@@ -14,7 +14,7 @@ const I = { COAL: 100, STICK: 101, APPLE: 102, BROWNIE: 103, BUCKET: 104 };
 // Texture layers
 const TX = {}; ['grass', 'grassSide', 'dirt', 'stone', 'sand', 'log', 'logTop', 'leaves', 'planks', 'brick', 'glass', 'cobble', 'torch', 'doorLow', 'doorUp',
   'window', 'coal', 'tallgrass', 'rose', 'daisy', 'roof', 'gravel', 'bedrock', 'fur', 'wool', 'cloth', 'skin', 'cow', 'plain', 'heart',
-  'crack0', 'crack1', 'crack2', 'crack3', 'coalItem', 'stick', 'apple', 'brownie', 'drop', 'smoke', 'metal', 'bucket', 'gunsteel', 'walnut', 'grip', 'wrap', 'blade', 'satin'].forEach((n, i) => TX[n] = i);
+  'crack0', 'crack1', 'crack2', 'crack3', 'coalItem', 'stick', 'apple', 'brownie', 'drop', 'smoke', 'metal', 'bucket', 'gunsteel', 'walnut', 'grip', 'wrap', 'blade', 'satin', 'scales'].forEach((n, i) => TX[n] = i);
 
 const DEF = {};
 function def(id, name, o) { DEF[id] = Object.assign({ id, name, shape: 'cube', solid: true, opaque: true, hard: 0.6, drop: id, snd: 'stone', op: 15, light: 0 }, o); }

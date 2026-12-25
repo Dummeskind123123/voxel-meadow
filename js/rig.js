@@ -9,12 +9,13 @@ const mixc = (c, o, t) => ((lerp(c >> 16, o >> 16, t) | 0) << 16) | ((lerp(c >> 
 
 // ---------- hit test against the exact posed limbs ----------
 function rigOf(v) {
+  if (v.boxes) return v.boxes();
   if (!isV(v)) { const m = root(v), a = ANI[v.type]; return [['head', a.head], ['torso', a.torso], ['legs', a.legs]].filter(q => !(q[0] === 'head' && v.noHead)).map(q => ({ p: q[0], s: 0, m, b: q[1] })); }
   if (!v.rig || v.rigT !== now) { const n = solidB.n; v.draw(); solidB.n = n; } return v.rig;
 }
 function shootRay(o, d, max, w) {
   let h = null; for (let i = 0; i < 4; i++) { h = raycast(o, d, max, true); if (h && !w.melee && (h.id === B.GLASS || h.id === B.WINDOW)) removeBlock(h.x, h.y, h.z, false); else break; } let t = h ? h.t : max, r = null;
-  for (const g of w.melee ? [.01, .08] : [.015]) if (!r) for (const e of ents) { if (!e.flesh || e.gone) continue; const rx = e.x - o[0], ry = e.y + .8 - o[1], rz = e.z - o[2], pr = rx * d[0] + ry * d[1] + rz * d[2]; if (pr < -2 || rx * rx + ry * ry + rz * rz - pr * pr > 5) continue; for (const q of rigOf(e)) { const b = q.b, lo = invP(q.m, o), ld = invD(q.m, d), c = rayBox(lo, ld, [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g]); if (c && c[0] < t) { const g_ = !w.melee && isV(e) && voxOf(e, q.p, q.s); if (g_) { c[0] = voxRay(g_, lo, ld, c[0]); if (c[0] === null || c[0] >= t) continue; } t = c[0]; r = { v: e, part: q.p, s: q.s, lp: lo.map((k, i) => clamp(k + ld[i] * t, b[i], b[i + 3])), ax: c[1] >> 1, box: b }; } } }
+  for (const g of w.melee ? [.01, .08] : [.015]) if (!r) for (const e of ents) { if (!e.flesh || e.gone) continue; const rx = e.x - o[0], ry = e.y + (e.cy || .8) - o[1], rz = e.z - o[2], pr = rx * d[0] + ry * d[1] + rz * d[2]; if (pr < -Math.sqrt(e.r2 || 4) || rx * rx + ry * ry + rz * rz - pr * pr > (e.r2 || 5)) continue; for (const q of rigOf(e)) { const b = q.b, lo = invP(q.m, o), ld = invD(q.m, d), c = rayBox(lo, ld, [b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g]); if (c && c[0] < t) { const g_ = !w.melee && isV(e) && voxOf(e, q.p, q.s); if (g_) { c[0] = voxRay(g_, lo, ld, c[0]); if (c[0] === null || c[0] >= t) continue; } t = c[0]; r = { v: e, part: q.p, s: q.s, lp: lo.map((k, i) => clamp(k + ld[i] * t, b[i], b[i + 3])), ax: c[1] >> 1, box: b }; } } }
   if (!w.melee) shotWater(o, d, t, w);
   if (!r && h && !w.melee) { const x = o[0] + d[0] * t + h.n[0] * .05, y = o[1] + d[1] * t + h.n[1] * .05, z = o[2] + d[2] * t + h.n[2] * .05; for (let i = 0; i < 4; i++) part({ x, y, z, vx: h.n[0] * 2 + rnd(1.5, -1.5), vy: h.n[1] * 2 + rnd(2, 0), vz: h.n[2] * 2 + rnd(1.5, -1.5), s: .05, col: blockCol(h.id), life: .7, hit: 1 }); puff(x, y, z, 1, 0xbbbbbb, .4, .12); }
   return Object.assign(r || { v: null }, { t, wp: o.map((c, i) => c + d[i] * t) });

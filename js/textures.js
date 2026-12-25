@@ -1,7 +1,7 @@
 'use strict';
 // ---------- Procedural 64px textures with normal maps ----------
 const TS = 64, NT = Object.keys(TX).length, texRGBA = new Uint8Array(TS * TS * 4 * NT), texNRM = new Uint8Array(TS * TS * 4 * NT);
-const icons = {}, texGen = {}, ROUGH = { glass: .06, window: .2, stone: .78, brick: .82, cobble: .72, planks: .62, roof: .58, coal: .5, doorLow: .5, doorUp: .5, leaves: .55, grass: .8, skin: .52, metal: .27, gunsteel: .36, walnut: .34, grip: .7, wrap: .85, blade: .14, satin: .4, drop: .08, sand: .9, fur: .85, wool: .95, cloth: .92, log: .9 };
+const icons = {}, texGen = {}, ROUGH = { glass: .06, window: .2, stone: .78, brick: .82, cobble: .72, planks: .62, roof: .58, coal: .5, doorLow: .5, doorUp: .5, leaves: .55, grass: .8, skin: .52, metal: .27, gunsteel: .36, walnut: .34, grip: .7, wrap: .85, blade: .14, satin: .4, scales: .5, drop: .08, sand: .9, fur: .85, wool: .95, cloth: .92, log: .9 };
 const roughOf = (n, h) => clamp((ROUGH[n] ?? .85) + (n === 'metal' || n === 'glass' || n === 'gunsteel' || n === 'blade' || n === 'satin' ? 0 : (.5 - h) * .22), .04, 1) * 255;
 const dropN = (a, i, x, y, r) => { const u = (x + .5) / r * 2 - 1, v = 1 - (y + .5) / r * 2, l = Math.min(1, Math.hypot(u, v) * 1.18), k = l / (Math.hypot(u, v) || 1) * .95; a[i] = 127.5 + u * k * 127.5; a[i + 1] = 127.5 + v * k * 127.5; };
 function makeTextures() {
@@ -55,6 +55,7 @@ function makeTextures() {
   P.drop = (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5) / 27; return d < 1 ? c([255, 255, 255], .92 + .1 * (1 - y / 64), Math.sqrt(1 - d * d)) : none; };
   P.smoke = (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5) / 31, k = F(x, y, 6, 131), a = clamp((1 - d) * 1.5, 0, 1) * clamp(k * 2.1 - .35, 0, 1); return [235, 235, 235, a * a * (3 - 2 * a) * 235, k]; };
   P.gunsteel = (x, y) => { const k = N(x, y, 3, 64, 141), q = F(x, y, 8, 142), sc = N(x, y, 5, 64, 143) > .86 ? .1 : 0; return c([228, 233, 242], .8 + k * .08 + q * .1 + sc, .5 + k * .03); };
+  P.scales = (x, y) => { const p = cells(x, y, 11, 160), q = cells(x, y, 5, 164), e = Math.min(1, p[1] * 3.2), dome = 1 - Math.min(1, p[0] * 1.15), big = F(x, y, 3, 168), k = (.42 + .5 * dome) * (.35 + .65 * e) * (.8 + .4 * big) + (q[2] > .72 ? .07 : 0); return c([224, 232, 220], k, clamp(.15 + dome * .75 * e, 0, 1)); };
   P.satin = (x, y) => { const k = N(x, y, 2, 64, 152), f = N(x, y, 6, 64, 153), q = F(x, y, 4, 154); return c([238, 236, 232], .86 + k * .025 + f * .025 + q * .08, .5 + k * .012); };
   P.walnut = (x, y) => { const w = N(x, y, 2, 5, 144) * 9, g = N(x, y + w, 2, 32, 145) * .65 + N(x, y + w, 5, 64, 146) * .35, e = N(x, y + w, 1, 8, 147); return c([255, 232, 205], .5 + g * .42 + e * .22, .5 + g * .12); };
   P.grip = (x, y) => { const a = Math.abs((x + y) % 8 - 4) / 4, b = Math.abs((x - y + 64) % 8 - 4) / 4, k = Math.min(a, b); return c([240, 240, 245], .62 + k * .55, .25 + k * .7); };
@@ -73,7 +74,7 @@ function makeTextures() {
   // inventory icons
   const tc = l => { const k = document.createElement('canvas'); k.width = k.height = TS; k.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(texRGBA.buffer.slice(l * 16384, (l + 1) * 16384)), TS, TS), 0, 0); return k; };
   for (const id in DEF) {
-    const d = DEF[id]; if (d.shape === 'none' || d.shape === 'water' || +id === B.BARRIER) continue; if (d.wpn) { icons[id] = wpnIcon(d.wpn); continue; } const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d');
+    const d = DEF[id]; if (d.shape === 'none' || d.shape === 'water' || +id === B.BARRIER) continue; if (d.wpn) { icons[id] = wpnIcon(d.wpn); continue; } if (d.egg) { icons[id] = eggIcon(d.egg); continue; } const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d');
     if (d.flat !== undefined) { if (+id === B.DOOR) { g.drawImage(tc(TX.doorUp), 16, 0, 32, 32); g.drawImage(tc(TX.doorLow), 16, 32, 32, 32); } else g.drawImage(tc(d.flat), 4, 4, 56, 56); }
     else { const t = Array.isArray(d.tex) ? d.tex : [d.tex, d.tex, d.tex], a = 28 / 64, b = 14 / 64; g.setTransform(a, b, 0, .5, 4, 17); g.drawImage(tc(t[0]), 0, 0); g.fillStyle = 'rgba(0,0,0,.22)'; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, 0, 64, 64); g.globalCompositeOperation = 'source-over'; g.setTransform(a, -b, 0, .5, 32, 31); const s2 = tc(t[0]), q = s2.getContext('2d'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(0,0,0,.42)'; q.fillRect(0, 0, 64, 64); g.drawImage(s2, 0, 0); g.setTransform(a, b, -a, b, 32, 3); g.drawImage(tc(t[1]), 0, 0); }
     icons[id] = k.toDataURL();
