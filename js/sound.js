@@ -21,8 +21,8 @@ function smp(name, v = 1, p = null, o = {}) {
   const t = AC.currentTime + (o.delay || 0), R = o.r || 26; let pan = 0, lp = 0;
   if (o.gap) { if (t - (smpLast[name] ?? -9) < o.gap) return true; smpLast[name] = t; }
   if (p) {
-    const dx = p.x - cam.x, dy = (p.y || 0) - cam.y, dz = p.z - cam.z, d = Math.hypot(dx, dy, dz), k = clamp(1 - d / R, 0, 1); v *= k * k; if (v < .004) return true;
-    pan = clamp((dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / Math.max(d, 2.5), -1, 1) * .75; lp = 900 + 17000 * k ** 2.2;
+    const dx = p.x - cam.x, dy = (p.y || 0) - cam.y, dz = p.z - cam.z, d = Math.hypot(dx, dy, dz), k = clamp(1 - d / R, 0, 1); v *= k * k; const up = caveK > .05 && lightAt(p.x, (p.y || 0) + 1, p.z)[0] > .3 ? 1 - .85 * caveK : 1; v *= up; if (v < .004) return true; // the surface is muffled from below
+    pan = clamp((dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / Math.max(d, 2.5), -1, 1) * .75; lp = (900 + 17000 * k ** 2.2) * up;
   }
   while (smpLive.length > 36) { const q = smpLive.shift(); try { q.s.stop(); } catch (e) { } }
   let i = Math.random() * S_.bufs.length | 0; if (i === S_.last && S_.bufs.length > 1) i = (i + 1) % S_.bufs.length; S_.last = i;
@@ -55,13 +55,13 @@ const voice = p => 1 + (((p.var ?? Math.abs(p.x * 7.3 + p.z * 3.1)) * 7.7) % 1 -
   use('door', (p, open) => smp(open ? 'doorOpen' : 'doorClose', .6, p)); use('pop', p => smp('pop', .35, p, { gap: .05 })); use('click', () => smp('click', .3)); use('munch', () => smp('munch', .6)); use('burp', p => smp('burp', .5, p));
   use('splash', p => smp('splash', .6, p, { gap: .08 })); use('trickle', p => smp('trickle', .25, p, { gap: .15 }));
   use('chirp', () => smp('bird', .3, null, { rate: rnd(1.15, .9) })); use('cricket', () => smp('cricket', .22));
-  use('thunder', d => { const near = clamp(1 - d / 170, 0, 1); return smp(d < 85 ? 'thunderNear' : 'thunderFar', .55 + near * .75); });
+  use('thunder', d => { const near = clamp(1 - d / 170, 0, 1); return smp(d < 85 ? 'thunderNear' : 'thunderFar', (.55 + near * .75) * (1 - .8 * caveK)); });
 }
 // looping rain and wind; replaces the filtered noise from nature.js as soon as the recordings are there
 const LOOPS = {}, oldRain = rainSnd;
 rainSnd = function (dt) {
   if (!AC || !SMP.rain || !SMP.wind) return oldRain(dt); if (rainN_) { rainN_.g.gain.value = rainN_.g2.gain.value = 0; }
-  const roof = lightAt(cam.x, cam.y, cam.z)[0] ** 2, on = playing() ? 1 : .3;
+  const roof = lightAt(cam.x, cam.y, cam.z)[0] ** 2, on = (playing() ? 1 : .3) * (1 - caveK) ** 1.5; // no weather down in a cave
   for (const [n, v, f] of [['rain', wx.rain * (.12 + .5 * roof) * on, 900 + 15000 * roof], ['wind', (.05 + Math.max(0, wx.wind - .2) * .7) * (.3 + .7 * roof) * on, 500 + 5000 * roof]]) {
     let l = LOOPS[n]; if (!l) { const s = AC.createBufferSource(), g = AC.createGain(), q = AC.createBiquadFilter(); s.buffer = SMP[n].bufs[0]; s.loop = true; q.type = 'lowpass'; g.gain.value = 0; s.connect(q).connect(g).connect(master); s.start(); l = LOOPS[n] = { g, q }; }
     l.g.gain.setTargetAtTime(v * SMP[n].gain, AC.currentTime, .4); l.q.frequency.setTargetAtTime(f, AC.currentTime, .3);

@@ -4,6 +4,16 @@ const ents = [];
 const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const yawTo = (e, x, z) => Math.atan2(-(x - e.x), -(z - e.z));
 
+const deep = (x, y, z) => { x = Math.floor(x); z = Math.floor(z); y = Math.floor(y + .2); for (let q = y; q > y - 4; q--) { const b = getB(x, q, z); if (SOLID[b] || b === B.WATER) return false; } return true; };
+function cliff(e) { // does the way ahead drop by more than two blocks? Checked in small steps, so nobody cuts the corner of a hole
+  const l = Math.hypot(e.vx, e.vz); if (l < .1) return false; const far = e.hw + .45, u = e.vx / l, v = e.vz / l; for (let d = deep(e.x, e.y, e.z) ? far : .15; d <= far + .01; d += (far - .15) / 3) if (deep(e.x + u * d, e.y, e.z + v * d)) return true; return false;
+}
+const grassSpot = () => { for (let k = 0; k < 30; k++) { const a = rnd(6.28), r = rnd(80, 30), x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, y = surfaceY(x, z); if (y > SEA && Math.hypot(x - P.x, z - P.z) > 20 && getB(x | 0, y - 1, z | 0) === B.GRASS && !SOLID[getB(x | 0, y, z | 0)]) return [x, y + .2, z]; } return null; };
+function strayed(e, dt) { // fell into a cave: goes home as soon as nobody can see it. Placed by the player (own) means it may stay
+  if (e.own || (e.cavT = (e.cavT ?? rnd(2)) - dt) > 0) return; e.cavT = 2; const y = e.y + e.h * .6; if (lightAt(e.x, y, e.z)[0] > .3 || rockOver(e.x, y, e.z) < 3) { e.cavN = 0; return; } if ((e.cavN = (e.cavN || 0) + 1) < 3) return;
+  const o = [P.x, P.y + P.eye, P.z], d = [e.x - o[0], y - o[1], e.z - o[2]], l = Math.hypot(...d); if (l < 5 || (l < 70 && !raycast(o, d.map(v => v / l), l - .6, true))) return;
+  const h = e.type === 'villager' ? pairHome(e.ix >> 1) : null, q = h ? [h.dx, GROUND + 1.1, h.dz] : grassSpot(); if (!q) return; [e.x, e.y, e.z] = q; e.vx = e.vy = e.vz = 0; e.cavN = 0; e.next();
+}
 class Ent {
   constructor(type, x, y, z) { Object.assign(this, { type, x, y, z, vx: 0, vy: 0, vz: 0, yaw: rnd(6.28), hw: .4, h: 1, walk: 0, spd: 0, st: 'idle', stT: rnd(3), hy: 0, hp: 0, wet: 0, wetCol: [1, 1, 1], age: rnd(50) }); }
   phys(dt) {
@@ -11,7 +21,7 @@ class Ent {
     const ox = this.x, oz = this.z; moveEnt(this, this.vx * dt, this.vy * dt, this.vz * dt); this.spd = lerp(this.spd, Math.hypot(this.x - ox, this.z - oz) / Math.max(dt, .001), .25); this.walk += this.spd * dt * 3.4;
     if (this.wet > 0) { this.wet = Math.max(0, this.wet - dt * .07); if (Math.random() < this.wet * dt * 7) part({ x: this.x + rnd(this.hw, -this.hw), y: this.y + this.h * rnd(.7, .3), z: this.z + rnd(this.hw, -this.hw), s: .05, col: hex(this.wetCol), rgb: this.wetCol, life: 2, paint: 1, small: 1, g: 9, vx: 0 }); }
   }
-  steer(x, z, sp, dt) { const y = yawTo(this, x, z); this.yaw += clamp(angDiff(this.yaw, y), -4 * dt, 4 * dt); const k = Math.cos(angDiff(this.yaw, y)) > .3 ? sp : sp * .2; this.vx = -Math.sin(this.yaw) * k; this.vz = -Math.cos(this.yaw) * k; if (this.hitH && this.onGround) this.vy = 7.6; else if (this.hitH && this.inWater) this.vy = 6; }
+  steer(x, z, sp, dt) { const y = yawTo(this, x, z); this.yaw += clamp(angDiff(this.yaw, y), -4 * dt, 4 * dt); const k = Math.cos(angDiff(this.yaw, y)) > .3 ? sp : sp * .2; this.vx = -Math.sin(this.yaw) * k; this.vz = -Math.cos(this.yaw) * k; if (this.hitH && this.onGround) this.vy = 7.6; else if (this.hitH && this.inWater) this.vy = 6; if (this.onGround && !this.giant && !this.imm && cliff(this)) { this.vx = this.vz = 0; this.stT -= dt * 5; } }
   halt() { this.vx = this.vz = 0; }
   look(p, dt) { const a = p ? clamp(angDiff(this.yaw, yawTo(this, p.x, p.z)), -1, 1) : 0, b = p ? clamp(Math.atan2((p.y + (p.eye || 1.5)) - (this.y + this.h * .85), Math.hypot(p.x - this.x, p.z - this.z)), -.6, .6) : 0; this.hy = lerp(this.hy, a, 1 - Math.exp(-7 * dt)); this.hp = lerp(this.hp, b, 1 - Math.exp(-7 * dt)); }
   begin() { const L = lightAt(this.x, this.y + this.h * .6, this.z); solidB.sky = L[0]; solidB.blk = L[1]; solidB.tint = this.wet > .02 ? [...this.wetCol, this.wet * .8] : null; }
@@ -22,7 +32,7 @@ const AN = { cow: { hw: .48, h: 1.4, sp: 1.1 }, pig: { hw: .42, h: .95, sp: 1.3 
 class Animal extends Ent {
   constructor(type, x, y, z) { super(type, x, y, z); this.model = 1; Object.assign(this, AN[type]); this.skin = this.top = this.bot = ANI[type].col; this.pet = 0; this.happy = 0; this.graze = 0; this.var = Math.random(); }
   update(dt) {
-    if (this.dead) return deadUpdate(this, dt); if (this.st === 'panic') return panicA(this, dt);
+    if (this.dead) return deadUpdate(this, dt); strayed(this, dt); if (this.st === 'panic') return panicA(this, dt);
     this.age += dt; this.stT -= dt; const aimed = P.aim === this; this.petted = aimed && P.petting;
     if (aimed) { this.halt(); this.graze = lerp(this.graze, 0, .2); this.look(P, dt); if (this.stT < .5) this.stT = .5; }
     else if (this.st === 'walk') { this.steer(this.tx, this.tz, this.sp, dt); this.look(null, dt); this.graze *= .9; if (this.stT < 0 || Math.hypot(this.tx - this.x, this.tz - this.z) < .6) this.next(); }
@@ -80,7 +90,7 @@ class Villager extends Ent {
     for (let i = 0; i < 10; i++) { let x, z; if (Math.random() < .25 && houses.length) { const h = pick(houses); x = h.dx; z = h.dz; if (Math.hypot(x - this.x, z - this.z) < 4) { x = h.x + .5; z = h.z + .5; } } else { const a = rnd(6.28), d = rnd(24, 4); x = CX + Math.cos(a) * d; z = CZ + Math.sin(a) * d; if (surfaceY(x, z) !== GROUND + 1) continue; } this.tx = x; this.tz = z; this.go('walk', 14); return; } this.go('look', 2);
   }
   update(dt) {
-    if (this.dead) return deadUpdate(this, dt); if (this.st === 'hurt' || this.st === 'mourn' || this.st === 'beg') return woe(this, dt); if (griefTick(this, dt)) return;
+    if (this.dead) return deadUpdate(this, dt); if (this.st === 'hurt' || this.st === 'mourn' || this.st === 'beg') return woe(this, dt); if (!this.brave && !this.imm && !this.giant) strayed(this, dt); if (griefTick(this, dt)) return;
     this.age += dt; this.stT -= dt; this.t0 = (this.t0 || 0) + dt; this.cool -= dt; this.talk -= dt; if (this.bubT > 0) this.bubT -= dt; let look = null, sit = 0, face = 0; const dP = Math.hypot(P.x - this.x, P.z - this.z), S_ = this.st;
     if (S_ === 'walk') { this.steer(this.tx, this.tz, this.wsp || this.per.sp, dt); this.doors(); if (this.hitH) this.stT -= dt * 3; if (this.stT < 0 || Math.hypot(this.tx - this.x, this.tz - this.z) < .5) this.next(); }
     else if (S_ === 'flee') { if (P.aim === this && P.wid && dP < 7 && Math.random() < dt * 2.5) this.go('beg', rnd(6, 3)); const w = Math.sin(this.age * 2 + this.tall * 40) * .7, q = yawTo(threat(this), this.x, this.z) + w; this.steer(this.x - Math.sin(q) * 5, this.z - Math.cos(q) * 5, this.old ? 2.5 : 4.6, dt); this.doors(); if (Math.random() < dt * .25) { mutter(this, ['AAAH!', 'HELP!', 'Hah... hah...', 'Run, run, run...']); SND.scream(this); } if (this.stT < 0) this.next(); }

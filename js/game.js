@@ -151,6 +151,7 @@ const bodyFree = (x, y, z, h, w = P.hw, e = 1e-3) => !solidBoxes(x - w, y, z - w
 function edgeStop(dx, dz) { // ducking: never step off an edge
   const on = (a, b) => !bodyFree(P.x + a, P.y - .6, P.z + b, .59), cut = v => Math.abs(v) < .02 ? 0 : v - Math.sign(v) * .02; const a = dx, b = dz; while (dx && !on(dx, 0)) dx = cut(dx); while (dz && !on(0, dz)) dz = cut(dz); while ((dx || dz) && !on(dx, dz)) { dx = cut(dx); dz = cut(dz); } if (dx !== a) P.vx = 0; if (dz !== b) P.vz = 0; return [dx, dz];
 }
+const canPunch = () => blastK < .3 && !(inv[sel] && DEF[inv[sel].id].egg);
 function updatePlayer(dt) {
   if (duckKey() && !P.fly && !P.water) P.duck = 1; else if (P.duck && bodyFree(P.x, P.y, P.z, 1.8)) P.duck = 0; P.h = P.duck ? 1.3 : 1.8; P.eye = lerp(P.eye, P.duck ? 1.14 : 1.62, 1 - Math.exp(-14 * dt));
   const s = inv[sel], W_ = s && DEF[s.id].wpn, f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), L = Math.hypot(f, r) || 1; P.water = getB(Math.floor(P.x), Math.floor(P.y + .6), Math.floor(P.z)) === B.WATER; const head = getB(Math.floor(P.x), Math.floor(P.y + P.eye), Math.floor(P.z)) === B.WATER;
@@ -168,6 +169,7 @@ function updatePlayer(dt) {
   // petting
   P.petting = !!(!W_ && keys.KeyR && P.aim && P.aim instanceof Animal && best < 3.4); petK = lerp(petK, P.petting ? 1 : 0, 1 - Math.exp(-10 * dt));
   if (P.petting) { const a = P.aim; a.happy = 1; a.pet += dt; P.heartT = (P.heartT || 0) - dt; if (P.heartT < 0) { P.heartT = .45; hearts(a.x, a.y + a.headY + .3, a.z, 2); SND.heart(); if (Math.random() < .3) SND[a.type](a); } if (a.pet > 3) { a.pet = 0; P.hp = Math.min(20, P.hp + 1); toast(`The ${a.type} loves you! +½ heart`); } }
+  if (!W_ && P.click) { P.click = false; if (canPunch()) swing = 1; }
   if (P.wid !== (W_ ? s.id : 0)) { P.wid = W_ ? s.id : 0; P.reload = 0; P.click = false; } P.zoom = lerp(P.zoom || 0, W_ && !W_.melee && mR ? 1 : 0, 1 - Math.exp(-14 * dt)); if (W_) updateGun(dt, W_, s.id, o, d);
   // breaking
   const sameB = brk && P.hit && brk.x === P.hit.x && brk.y === P.hit.y && brk.z === P.hit.z; if (mL && !W_ && P.hit && !P.aim && blastK < .3) { if (!sameB) brk = { x: P.hit.x, y: P.hit.y, z: P.hit.z, t: 0, s: 0 }; const hd_ = DEF[P.hit.id].hard; brk.t += dt / (SET.creative && hd_ < 99 ? Math.min(.1, hd_) : hd_); brk.s -= dt; if (brk.s < 0) { brk.s = .22; swing = 1; SND.dig(DEF[P.hit.id].snd, brk, .5); debris(brk.x, brk.y, brk.z, P.hit.id, 2); } if (brk.t >= 1) { removeBlock(brk.x, brk.y, brk.z, !SET.creative); brk = null; P.food -= .01; } } else brk = null; if (mL && !W_ && P.aim && swing <= 0) swing = 1;
@@ -181,12 +183,9 @@ function finishEat(id) { eatT = 0; P.food = Math.min(20, P.food + DEF[id].food);
 
 // ---------- first-person hands ----------
 function drawHands(dt) {
-  handB.n = 0; if (!playing()) return; swing = Math.max(0, swing - dt * 4.2); const L = lightAt(P.x, P.y + 1.4, P.z); handB.sky = L[0]; handB.blk = L[1]; const bx = SET.bob ? Math.sin((P.bob || 0)) * .018 * P.mv : 0, by = SET.bob ? -Math.abs(Math.cos((P.bob || 0))) * .02 * P.mv : 0, base = M4.t(camMat(), bx, by, 0), s = inv[sel], a = Math.sin((1 - swing) * Math.PI) * (swing > 0 ? 1 : 0), sk_ = SKIN, sl = 0x3f7fb5, arm = (m, z = 0) => { handB.box(m, 0, 0, .1 + z, .1, .1, .3, sk_, TX.skin); handB.box(m, 0, 0, .38 + z, .135, .135, .34, sl, TX.cloth); };
-  const e = eatT > 0 ? sstep(0, .25, eatT) : 0;
-  if (petK > .03) { const t = now * 5; const m = M4.rz(M4.rx(M4.t(base, lerp(.34, .1, petK) + Math.sin(t) * .06 * petK, lerp(-.5, -.17, petK) + Math.cos(t * 2) * .012, lerp(-.4, -.85, petK)), .35 * petK), Math.sin(t) * .15); arm(m); handB.box(m, 0, .01, -.1, .1, .05, .14, sk_, TX.skin); }
-  else if (s && DEF[s.id].wpn) drawGun(camMat(), DEF[s.id].wpn, dt, s.id);
-  else { let m = M4.t(base, lerp(.36, .06, e) - a * .18, lerp(-.34, -.24, e) + a * .1 + (e ? Math.sin(eatT * 30) * .012 : 0), lerp(-.62, -.42, e) - a * .16); m = M4.ry(M4.rx(m, -a * .7 + .12), .18 + a * .4 + e * .5); arm(m, .03); if (s) { const it = M4.ry(M4.t(m, -.01, .1, -.1), DEF[s.id].flat !== undefined ? -.35 : .7); drawItem(handB, it, s.id, (s.id === I.BROWNIE ? .2 : .17) * (s.id === I.BROWNIE || DEF[s.id].food ? 1 - Math.max(0, eatT) * .3 : 1)); } }
-  const lb = M4.ry(M4.rx(M4.t(base, lerp(-.42, -.3, blastK), lerp(-.62, -.27, blastK) + (keys.KeyF ? rnd(.006, -.006) : 0), lerp(-.45, -.56, blastK) + (keys.KeyF ? rnd(.012) : 0)), .08 - (1 - blastK) * .6), -.12); if (blastK > .02) { arm(lb, .02); const c = hex(hsv(hue)); handB.box(lb, 0, .07, -.12, .1, .1, .34, 0xf4f4f0, TX.skin); handB.box(lb, 0, .07, -.33, .055, .055, .1, 0xff8a2b, TX.skin); handB.box(lb, 0, .16, -.06, .085, .11, .15, c, TX.plain, .15); handB.box(lb, 0, .225, -.06, .05, .025, .06, 0xff8a2b, TX.skin); handB.box(lb, 0, .07, -.2, .106, .03, .06, 0x2f6fd0, TX.skin); }
+  handB.n = 0; if (!playing()) return; swing = Math.max(0, swing - dt * 4.2); const L = lightAt(P.x, P.y + 1.4, P.z); handB.sky = L[0]; handB.blk = L[1]; const s = inv[sel];
+  if (petK > .03) drawPetting(now * 5); else if (s && DEF[s.id].wpn) drawGun(camMat(), DEF[s.id].wpn, dt, s.id); else drawFists(dt, s, eatT > 0 ? sstep(0, .25, eatT) : 0);
+  if (blastK > .02) drawBlaster();
 }
 
 // ---------- HUD ----------
@@ -212,7 +211,7 @@ function step(dt) { // simulation
   for (let i = ents.length - 1; i >= 0; i--) { const e = ents[i]; if (e.type !== 'item' && NET.far(e)) continue; if (NET.upd(e, dt) === false) ents.splice(i, 1); }
   updateParts(dt); updateCoat(dt); updateDoors(dt); flowWater(dt); updateWeather(dt); ambientLife(dt); updateGore(dt); fxHappy = Math.max(0, fxHappy - dt); shake = Math.max(0, shake - dt);
   for (const t of torches) if (Math.random() < dt * 5) { const x = t % S, z = (t / S | 0) % S, y = t / SS | 0; if (Math.abs(x - cam.x) + Math.abs(z - cam.z) > 26) continue; const m = meta[t], o = [[0, 0, 0], [-.31, .19, 0], [.31, .19, 0], [0, .19, -.31], [0, .19, .31]][m]; part({ x: x + .5 + o[0] + rnd(.05, -.05), y: y + .66 + o[1], z: z + .5 + o[2] + rnd(.05, -.05), vy: .5, s: .055, col: pick([0xffd060, 0xff9030, 0xffb040]), life: rnd(.5, .25), g: -.6, emi: 1.4 }); if (Math.random() < .15) part({ x: x + .5 + o[0], y: y + .8 + o[1], z: z + .5 + o[2], vy: .5, s: .06, col: 0x555555, life: 1.3, g: -.2, fade: 1, grow: 1 }); }
-  ambT -= dt; if (ambT < 0) { ambT = rnd(9, 3); if (env.day > .5) SND.chirp(); else SND.cricket(); }
+  caveTick(dt); ambT -= dt; if (ambT < 0) { ambT = rnd(9, 3); if (caveK < .25) env.day > .5 ? SND.chirp() : SND.cricket(); }
 }
 function draw(dt) {
   if (playing() || state === 'pause' || state === 'dead') { const b = SET.bob ? P.mv || 0 : 0; cam.x = P.x; cam.y = P.y + P.eye + Math.abs(Math.sin((P.bob || 0))) * .055 * b - (state === 'dead' ? 1.1 : 0); cam.z = P.z; cam.yaw = P.yaw; cam.pitch = P.pitch; cam.roll = Math.sin((P.bob || 0)) * .004 * b + Math.sin(shake * 40) * shake * .08 + (fxHappy > 0 ? Math.sin(now * 2.2) * .03 * Math.min(1, fxHappy / 3) : 0) + (state === 'dead' ? .5 : 0); cam.fov = lerp(cam.fov, SET.fov * (1 - (P.zoom || 0) * .38) + (P.sprint && P.mv > .5 ? 8 : 0) + (fxHappy > 0 ? Math.sin(now * 3) * 4 : 0), 1 - Math.exp(-8 * dt)); }
